@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explant — arquitetura C4 por módulo</title>
+<meta name="claude:search" content="Arquitetura C4 de um simulador de safras: visão de contêineres e um diagrama de componentes para cada módulo, do front estático e da Lambda atuais aos microserviços assíncronos com RabbitMQ, PostgreSQL, outbox e SSE. Diagramas em Mermaid com setas rotuladas por protocolo, situação de cada módulo e código para copiar.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--t1:44px;--t2:26px;--t3:16px;--t4:14px;color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b10,#e8f5ee);--em:#00a86b;--pink:light-dark(#ffd6e0,#3a1d26);--line:light-dark(#d9e3de,#1d3a2d);--soft:light-dark(#f3f8f5,#0a2118);--mute:light-dark(#4a5560,#a9bdb2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+header{background:var(--em);color:#fff;padding:28px 24px 22px}
+header>div,main,nav>div{margin:0}
+h1{font-size:clamp(30px,4vw,var(--t1));line-height:1.05;font-weight:800;margin:0 0 10px}
+header p{margin:0;font-size:var(--t3)}
+nav{background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:4px;padding:8px 24px}
+nav a{color:var(--ink);text-decoration:none;padding:10px 12px;font-size:var(--t3);white-space:nowrap;border-bottom:3px solid transparent}
+nav a:hover,nav a:focus-visible{border-color:var(--em);outline:none}
+main{padding:0 24px 56px}
+section{padding-top:36px}
+.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+h2{font-size:var(--t2);line-height:1.15;font-weight:800;margin:0}
+.st{font-size:var(--t4);font-weight:600;padding:3px 10px;background:var(--pink);color:var(--ink)}
+.st.ok{background:var(--em);color:#fff}
+section>p{margin:10px 0 0;font-size:var(--t3)}
+figure{margin:16px 0 0;border:2px solid var(--line);background:var(--soft);padding:16px;overflow:hidden}
+.dg{min-height:200px;color:var(--mute)}
+.dg svg{display:block;margin:0 auto;height:auto;max-width:100%}
+figcaption{margin-top:10px;font-size:var(--t4);color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:var(--t4);margin-top:18px}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+.o::before{width:22px!important;height:2px!important;vertical-align:4px!important;background:radial-gradient(circle,#6b7680 3px,transparent 3.5px) 0 50%/7px 7px no-repeat,radial-gradient(circle,#6b7680 3px,transparent 3.5px) 100% 50%/7px 7px no-repeat,linear-gradient(#6b7680,#6b7680) 50% 50%/100% 1.5px no-repeat}
+.c::before{background:#00a86b}.s::before{background:#0f6e4a}.l::before{background:#b8860b}.x::before{background:#5b6670}.p::before{background:#c2185b}.b::before{border:2px dashed #00a86b}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:var(--t3);min-height:44px;display:flex;align-items:center;gap:12px}
+.cp{font:600 var(--t4) "Schibsted Grotesk",sans-serif;min-height:40px;padding:0 14px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+.cp:focus-visible,summary:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+pre{background:var(--bg);border:1px solid var(--line);padding:14px;font-size:var(--t4);line-height:1.5;margin:8px 0 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px;padding:0;list-style:none}
+.steps li{border-top:4px solid var(--line);padding:8px 2px 0;font-size:var(--t4)}
+.steps li.ok{border-color:var(--em)}.steps li.wip{border-color:#b8860b}
+.steps b{display:block;font-size:var(--t3)}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Explant: todos os módulos, do navegador ao broker</h1>
+<p>Hoje o jogo chama a Lambda por um proxy CORS e espera a resposta. As changes do roadmap montam ao lado um sistema assíncrono: nove contêineres que só conversam por RabbitMQ, uma projeção de leitura no PostgreSQL e o resultado da simulação chegando ao navegador por SSE.</p>
+</div></header>
+<nav aria-label="Diagramas"><div class="scroll" id="nav"></div></nav>
+<main>
+<ul class="steps" id="steps" aria-label="Situação das changes"></ul>
+<div class="legend"><span class="c">Componente do módulo</span><span class="s">Vem do explant-shared</span><span class="l">Legado (Lambda, front atual)</span><span class="p">Muda na change 7</span><span class="x">Contêiner ou sistema vizinho</span><span class="b">Limite do contêiner</span><span class="o">Conexão: o rótulo diz quem chama; ⇅ separa ida e volta</span></div>
+<div id="secs"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js"></script>
+<script>
+{
+const CLS = `
+  classDef comp fill:#00a86b,stroke:#007a4d,color:#ffffff
+  classDef shared fill:#0f6e4a,stroke:#0a4d34,color:#ffffff
+  classDef leg fill:#b8860b,stroke:#7a5a07,color:#ffffff
+  classDef plan fill:#c2185b,stroke:#8a1040,color:#ffffff
+  classDef ext fill:#5b6670,stroke:#3d454c,color:#ffffff`;
+const B = id => `\n  style ${id} fill:transparent,stroke:#00a86b,stroke-width:2px,stroke-dasharray:8 5`;
+
+const STEPS = [
+  ['ok','Legado','Front + Lambda + proxy CORS em uso'],
+  ['wip','1 · add-async-backbone','Em andamento: 9 de 16 tarefas'],
+  ['','2 · weather + Alerta Rio','Proposta'],
+  ['','3 · weather-query-api','Proposta'],
+  ['','4a–4e · ANA, CEMADEN, INMET, SIBH, FUNCEME','Propostas'],
+  ['','5 · climate-daily-series','Proposta'],
+  ['','6 · async-simulation-saga','Proposta'],
+  ['','7 · cliente assíncrono','Proposta']
+];
+
+const D = [
+{ id:'visao-geral', nav:'Visão geral', title:'Contêineres (C4 nível 2)', st:'Estado-alvo após a change 7',
+  text:'Dois caminhos convivem até uma change futura desligar a Lambda: o síncrono de hoje, à esquerda, e o assíncrono do roadmap, dentro da borda. Nenhum serviço novo lê o banco de outro: o que um precisa do outro chega por evento ou pela projeção no schema leitura.',
+  cap:'Cada conexão diz o protocolo ou a mensagem. Quando o tráfego vai e volta entre os mesmos dois contêineres, há uma conexão só, com a ida em cima e a volta depois de ⇅. A conexão rosa é a troca de rota da change 7.',
+  src:`flowchart TB
+  jog(["fa:fa-user <b>Jogador</b><br/><i>[Pessoa]</i><br/>Simula safras e joga a Fazendinha"])
+  web["fa:fa-gamepad <b>explant-web</b><br/><i>[Contêiner: HTML/CSS/JS sem build + Chart.js]</i><br/>Formulário, score, conquistas, Fazendinha"]
+  nasa["fa:fa-satellite <b>NASA POWER</b><br/><i>[Sistema externo]</i><br/>Clima diário histórico"]
+  fontes["fa:fa-tower-broadcast <b>Fontes governamentais</b><br/><i>[Sistemas externos]</i><br/>Alerta Rio, ANA, CEMADEN,<br/>INMET, SIBH, FUNCEME"]
+
+  subgraph leg["Caminho atual — síncrono"]
+    direction TB
+    cors["fa:fa-shuffle <b>Proxy CORS</b><br/><i>[Contêiner: Python http.server :8001]</i><br/>explant-web/proxy.py"]
+    lam["fab:fa-aws <b>proj-lambda</b><br/><i>[Contêiner: AWS Lambda, Python 3.11, AquaCrop]</i><br/>Function URL"]
+  end
+
+  subgraph comp["Explant assíncrono — docker compose"]
+    direction TB
+    nginx["fa:fa-shield-halved <b>explant-proxy-nginx</b><br/><i>[Contêiner: nginx]</i><br/>Borda, estáticos, limit_req"]
+    gw["fa:fa-door-open <b>explant-gateway-api</b><br/><i>[Contêiner: FastAPI]</i><br/>Consultas, 202 + SSE"]
+    mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ 4.1]</i><br/>commands, events, retry, dlx"]]
+    db[("fa:fa-database <b>explant-database</b><br/><i>[Contêiner: PostgreSQL]</i><br/>Schema por serviço + leitura")]
+    proj["fa:fa-table-list <b>explant-projector-worker</b><br/><i>[Contêiner: FastStream]</i><br/>Mantém a projeção"]
+    ww["fa:fa-cloud-rain <b>explant-weather-worker</b><br/><i>[Contêiner: Python asyncio]</i><br/>Coleta horária das estações"]
+    wdb[("fa:fa-database <b>explant-weather-db</b><br/><i>[Contêiner: PostgreSQL]</i><br/>Schema clima, particionado")]
+    cw["fa:fa-temperature-half <b>explant-climate-worker</b><br/><i>[Contêiner: FastStream]</i><br/>Série diária + ET0"]
+    sw["fa:fa-seedling <b>explant-simulation-worker</b><br/><i>[Contêiner: FastStream + AquaCrop]</i><br/>Orquestra a saga"]
+  end
+
+  jog o--o|"Usa no navegador"| web
+  web o--o|"POST JSON · HTTP (hoje)"| cors
+  cors o--o|"POST JSON · HTTPS"| lam
+  lam o--o|"GET daily/point · HTTPS/JSON"| nasa
+  web o--o|"POST /api/simulations + EventSource · HTTP<br/>⇅ Serve os arquivos · HTTP"| nginx
+  nginx o--o|"proxy_pass /api/ · HTTP"| gw
+  gw o--o|"SELECT leitura, INSERT outbox · SQL"| db
+  gw o--o|"simulation.run · AMQP<br/>⇅ simulation.* · AMQP"| mq
+  mq o--o|"simulation.run, climate.series.ready · AMQP<br/>⇅ climate.series.build, simulation.* · AMQP"| sw
+  sw o--o|"Saga, outbox, inbox · SQL"| db
+  mq o--o|"climate.series.build · AMQP<br/>⇅ climate.series.ready/failed · AMQP"| cw
+  cw o--o|"SELECT leitura, cache · SQL"| db
+  cw o--o|"Fallback daily/point · HTTPS/JSON"| nasa
+  ww o--o|"Coleta · HTTPS (XML/JSON)"| fontes
+  ww o--o|"Upsert observações + outbox · SQL"| wdb
+  ww o--o|"weather.station / observation / health · AMQP"| mq
+  mq o--o|"weather.#35;, simulation.*, pipeline.ping · AMQP"| proj
+  proj o--o|"Upsert no schema leitura · SQL"| db
+  class nginx,gw,mq,db,proj,ww,wdb,cw,sw comp
+  class web,cors,lam leg
+  class jog,nasa,fontes ext
+  linkStyle 4 stroke:#c2185b,stroke-width:2.5px` + CLS + B('comp') + `
+  style leg fill:transparent,stroke:#b8860b,stroke-width:2px,stroke-dasharray:8 5`
+},
+{ id:'explant-web', nav:'explant-web', title:'explant-web: scripts globais, sem build', st:'Existe · muda na change 7',
+  text:'Tudo roda no navegador a partir de app.js e farm.js carregados como scripts comuns. O único ponto que a migração assíncrona troca é o cliente da API; exibição, score e Fazendinha recebem o resultado no mesmo formato.',
+  cap:'Limite tracejado: explant-web, contêiner HTML/CSS/JS sem build. Os nomes entre parênteses são as funções reais de app.js e farm.js. Em rosa, o que a change 7 introduz.',
+  src:`flowchart TB
+  subgraph w["explant-web"]
+    direction TB
+    tela["fa:fa-display <b>Orquestração da tela</b><br/><i>[app.js: init, onSimulate]</i><br/>Liga eventos e encadeia o fluxo"]
+    form["fa:fa-pen-to-square <b>Formulário</b><br/><i>[app.js: populateRegions, setupPreset,<br/>setupWaterSelect, validateInputs]</i>"]
+    reg["fa:fa-map-location-dot <b>Catálogo de regiões</b><br/><i>[regions.js, gerado de regions.json]</i>"]
+    cli["fa:fa-plug <b>Cliente da API (hoje)</b><br/><i>[app.js: callApiWithRetries]</i><br/>Timeout 120 s, até 3 novas tentativas"]
+    cli2["fa:fa-plug <b>Cliente assíncrono</b><br/><i>[app.js: enviarPedido, acompanhar]</i><br/>202 + EventSource, cronômetro 200 s"]
+    res["fa:fa-chart-column <b>Resultados</b><br/><i>[app.js: renderMetrics, renderChart,<br/>renderRaw, sanitizeGrowth]</i>"]
+    sc["fa:fa-trophy <b>Score e conquistas</b><br/><i>[app.js: computeScore, evaluateAchievements,<br/>loadProgress, saveProgress]</i>"]
+    au["fa:fa-volume-high <b>Áudio</b><br/><i>[app.js: playBeep, playChord, playError]</i><br/>Web Audio sintetizado"]
+    farm["fa:fa-tractor <b>Fazendinha</b><br/><i>[farm.js: farmApplySimulation,<br/>farmRender, farmNextDay]</i>"]
+  end
+  chart["fa:fa-chart-line <b>Chart.js 4.4.1</b><br/><i>[Biblioteca via CDN]</i>"]
+  ls[("fa:fa-database <b>localStorage</b><br/><i>[Navegador]</i><br/>ex_bestScore, ex_achievements,<br/>ex_audioEnabled")]
+  cors["fa:fa-shuffle <b>Proxy CORS :8001</b><br/><i>[Contêiner legado]</i>"]
+  nginx["fa:fa-shield-halved <b>explant-proxy-nginx</b><br/><i>[Contêiner]</i>"]
+
+  tela o--o|"Chama validateInputs()"| form
+  form o--o|"Lê a lista de regiões"| reg
+  tela o--o|"Chama callApiWithRetries()"| cli
+  cli o--o|"POST JSON · HTTP"| cors
+  tela o--o|"Chama enviarPedido() e acompanhar()"| cli2
+  cli2 o--o|"POST /api/simulations e<br/>GET .../events · HTTP + SSE"| nginx
+  tela o--o|"Chama render*()"| res
+  res o--o|"new Chart() · API JS"| chart
+  tela o--o|"Chama computeScore()"| sc
+  sc o--o|"getItem / setItem"| ls
+  tela o--o|"Chama playChord() / playError()"| au
+  au o--o|"Lê e grava a preferência"| ls
+  tela o--o|"Chama farmApplySimulation()"| farm
+  cli ~~~ res
+  cli2 ~~~ sc
+  farm ~~~ au
+  class tela,form,reg,res,sc,au,farm leg
+  class cli leg
+  class cli2 plan
+  class chart,ls,cors,nginx ext
+  linkStyle 4,5 stroke:#c2185b,stroke-width:2.5px` + CLS + B('w')
+},
+{ id:'proj-lambda', nav:'proj-lambda', title:'proj-lambda: uma função faz tudo, de forma síncrona', st:'Existe · intocada pelo roadmap',
+  text:'O handler valida o corpo, busca o clima na NASA POWER e roda o AquaCrop dentro da mesma invocação. O roadmap não altera a Lambda: o worker de simulação copia o modelo, e um teste de equivalência mantém os dois iguais.',
+  cap:'Limite tracejado: proj-lambda, contêiner AWS Lambda, Python 3.11, imagem no ECR. O proxy CORS vive em explant-web/proxy.py, mas existe só para alcançar esta função no desenvolvimento local.',
+  src:`flowchart TB
+  cors["fa:fa-shuffle <b>Proxy CORS</b><br/><i>[Contêiner: http.server :8001]</i><br/>CORSProxyHandler, explant-web/proxy.py"]
+  subgraph l["proj-lambda"]
+    direction TB
+    h["fa:fa-bolt <b>lambda_handler</b><br/><i>[Componente: handler da Function URL]</i><br/>Valida o corpo, monta resposta e erros"]
+    cat["fa:fa-map-location-dot <b>carregar_regioes</b><br/><i>[Componente: leitor do catálogo]</i><br/>Regiões, coordenadas e solo"]
+    ag["fa:fa-faucet-drip <b>interpretar_agua</b><br/><i>[Componente: regra de irrigação]</i><br/>Estratégia de água em manejo"]
+    sim["fa:fa-seedling <b>simular_crescimento</b><br/><i>[Componente: AquaCrop-OSPy 3.0.11]</i><br/>Solo, cultura, manejo, agregação"]
+    nc["fa:fa-satellite <b>buscar_dados_nasa_power</b><br/><i>[Componente: requests + pandas]</i><br/>Série diária, ET0 Hargreaves, -999"]
+  end
+  rj[("fa:fa-file-code <b>regions.json</b><br/><i>[Arquivo na imagem]</i><br/>Fonte única do catálogo")]
+  nasa["fa:fa-satellite <b>NASA POWER</b><br/><i>[Sistema externo]</i>"]
+
+  cors o--o|"POST JSON · HTTPS Function URL"| h
+  h o--o|"Chama carregar_regioes()"| cat
+  cat o--o|"Lê na carga · arquivo"| rj
+  h o--o|"Chama interpretar_agua()"| ag
+  h o--o|"Chama simular_crescimento()"| sim
+  sim o--o|"Chama buscar_dados_nasa_power()"| nc
+  nc o--o|"GET /api/temporal/daily/point · HTTPS/JSON"| nasa
+  class h,cat,ag,sim,nc leg
+  class cors,rj,nasa ext` + CLS + B('l')
+},
+{ id:'explant-proxy-nginx', nav:'explant-proxy-nginx', title:'explant-proxy-nginx: a única porta aberta', st:'Change 1 · em andamento',
+  text:'O nginx serve os arquivos do front, repassa /api/ ao gateway com limite por IP e trata as rotas que terminam em /events como stream, sem buffer e com 15 minutos de leitura.',
+  cap:'Limite tracejado: explant-proxy-nginx, contêiner nginx com template e envsubst. Cada caixa é um bloco location do template, preenchido por envsubst a partir do .env.',
+  src:`flowchart TB
+  nav["fa:fa-globe <b>Navegador</b><br/><i>[explant-web em execução]</i>"]
+  subgraph n["explant-proxy-nginx"]
+    direction TB
+    st["fa:fa-route <b>location /</b><br/><i>[Componente: arquivos estáticos]</i><br/>explant-web montado só leitura"]
+    api["fa:fa-route <b>location /api/</b><br/><i>[Componente: proxy reverso]</i><br/>limit_req por IP, rajada 20, 429"]
+    sse["fa:fa-route <b>location ~ /api/.+/events</b><br/><i>[Componente: proxy de stream]</i><br/>proxy_buffering off, read 15m"]
+    err["fa:fa-triangle-exclamation <b>error_page 429 502 503 504</b><br/><i>[Componente: erros da borda]</i><br/>Corpo JSON"]
+  end
+  gw["fa:fa-door-open <b>explant-gateway-api</b><br/><i>[Contêiner]</i>"]
+  files[("fa:fa-folder-open <b>explant-web/</b><br/><i>[Volume somente leitura]</i>")]
+
+  nav o--o|"GET / · HTTP :8080"| st
+  nav o--o|"GET / POST /api/* · HTTP"| api
+  nav o--o|"GET .../events · SSE"| sse
+  st o--o|"Lê arquivos · volume"| files
+  api o--o|"proxy_pass · HTTP, resolver 127.0.0.11"| gw
+  sse o--o|"proxy_pass · HTTP/1.1 sem buffer"| gw
+  api o--o|"Limite ou gateway fora"| err
+  class st,api,sse,err comp
+  class nav,gw,files ext` + CLS + B('n')
+},
+{ id:'explant-gateway-api', nav:'explant-gateway-api', title:'explant-gateway-api: lê a projeção, escreve só comandos', st:'Changes 1, 3 e 6 · hoje só /api/health',
+  text:'O gateway não guarda estado de domínio. Consultas leem o schema leitura; a simulação vira um simulation.run na outbox, responde 202 e o resultado chega ao navegador pelo SseHub, alimentado por uma fila exclusiva por réplica.',
+  cap:'Limite tracejado: explant-gateway-api, contêiner Python 3.12 + FastAPI + uvicorn. Se a fila exclusiva perder um evento num reinício, o SseHub consulta a projeção ao conectar e a cada 2 s.',
+  src:`flowchart TB
+  nginx["fa:fa-shield-halved <b>explant-proxy-nginx</b><br/><i>[Contêiner]</i>"]
+  subgraph g["explant-gateway-api"]
+    direction TB
+    health["fa:fa-heart-pulse <b>HealthRouter</b><br/><i>[Componente: APIRouter]</i><br/>/api/health e /api/health/pipeline"]
+    weather["fa:fa-route <b>WeatherQueryRouter</b><br/><i>[Componente: APIRouter + pydantic]</i><br/>Fontes, estações, proximidade, observações"]
+    sim["fa:fa-route <b>SimulationRouter</b><br/><i>[Componente: APIRouter]</i><br/>Pedido 202 e stream SSE"]
+    val["fa:fa-file-contract <b>SimulationValidator</b><br/><i>[Componente: pydantic + regions.json]</i><br/>Mesmas mensagens da simulation-api"]
+    repo["fa:fa-magnifying-glass <b>ProjectionReader</b><br/><i>[Componente: SQLAlchemy 2 async]</i><br/>Só leitura no schema leitura"]
+    hub["fa:fa-bolt <b>SseHub</b><br/><i>[Componente: asyncio em memória]</i><br/>Conexões por id, Last-Event-ID"]
+    cons["fa:fa-download <b>SimulationEventConsumer</b><br/><i>[Componente: FastStream]</i><br/>Fila exclusiva por réplica"]
+    outw["fa:fa-paper-plane <b>OutboxWriter</b><br/><i>[explant_shared.outbox]</i>"]
+    relay["fa:fa-arrows-rotate <b>OutboxRelay</b><br/><i>[explant_shared.relay]</i>"]
+  end
+  db[("fa:fa-database <b>explant-database</b><br/><i>[Contêiner: PostgreSQL]</i>")]
+  mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
+
+  nginx o--o|"GET /api/health* · HTTP"| health
+  nginx o--o|"GET /api/sources, /stations, /observations · HTTP/JSON"| weather
+  nginx o--o|"POST /api/simulations, GET .../events · HTTP + SSE"| sim
+  health o--o|"Chama estado_pipeline()"| repo
+  health o--o|"Chama gravar(pipeline.ping)"| outw
+  weather o--o|"Chama proximas() / serie()"| repo
+  sim o--o|"Chama validar()"| val
+  sim o--o|"Chama gravar(simulation.run)"| outw
+  sim o--o|"Chama assinar(id, last_event_id)"| hub
+  hub o--o|"Chama estado_simulacao()"| repo
+  cons o--o|"Chama distribuir(evento)"| hub
+  repo o--o|"SELECT leitura · SQL, papel explant_gateway"| db
+  outw o--o|"INSERT gateway.outbox + NOTIFY · SQL"| db
+  relay o--o|"LISTEN + SELECT SKIP LOCKED · SQL"| db
+  relay o--o|"Publica simulation.run, pipeline.ping · AMQP confirms"| mq
+  mq o--o|"Entrega simulation.* · AMQP"| cons
+  class health,weather,sim,val,repo,hub,cons comp
+  class outw,relay shared
+  class nginx,db,mq ext` + CLS + B('g')
+},
+{ id:'explant-projector-worker', nav:'explant-projector-worker', title:'explant-projector-worker: o único que escreve em leitura', st:'Change 1 em andamento · 2 e 6 estendem',
+  text:'Cada evento é validado contra o catálogo de contratos, registrado na inbox e aplicado na mesma transação. As projeções fazem upsert comparando occurred_at, porque a ordem entre mensagens não é garantida.',
+  cap:'Limite tracejado: explant-projector-worker, contêiner Python 3.12 + FastStream. Mensagem que não valida vai direto para a fila morta, sem retentativa e sem efeito na projeção.',
+  src:`flowchart TB
+  mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
+  subgraph p["explant-projector-worker"]
+    direction TB
+    cons["fa:fa-download <b>Consumidor</b><br/><i>[explant_shared.consumidor]</i><br/>Fila projector.events, retry e DLQ"]
+    val["fa:fa-file-contract <b>Validação de contrato</b><br/><i>[explant_shared.contratos]</i><br/>Envelope + payload por type"]
+    inbox["fa:fa-inbox <b>Inbox</b><br/><i>[explant_shared.inbox]</i><br/>Descarta duplicatas"]
+    pw["fa:fa-table <b>ProjecaoWeather</b><br/><i>[Componente: SQLAlchemy]</i><br/>estacao, observacao_horaria, fonte_saude"]
+    ps["fa:fa-table <b>ProjecaoSimulacao</b><br/><i>[Componente: SQLAlchemy]</i><br/>Estado final não regride"]
+    pp["fa:fa-table <b>ProjecaoPipeline</b><br/><i>[Componente: SQLAlchemy]</i><br/>Último pipeline.ping"]
+    lim["fa:fa-broom <b>Limpeza diária</b><br/><i>[explant_shared.limpeza]</i><br/>Inbox com mais de 7 dias"]
+  end
+  db[("fa:fa-database <b>explant-database</b><br/><i>[Contêiner: PostgreSQL]</i><br/>schemas leitura e projector")]
+
+  mq o--o|"Entrega weather.#35;, simulation.*, pipeline.ping · AMQP<br/>⇅ Rejeita malformada, reenvia com atraso · AMQP"| cons
+  cons o--o|"Chama validar()"| val
+  cons o--o|"Chama registrar()"| inbox
+  cons o--o|"Chama aplicar()"| pw
+  cons o--o|"Chama aplicar()"| ps
+  cons o--o|"Chama aplicar()"| pp
+  inbox o--o|"INSERT projector.inbox · SQL"| db
+  pw o--o|"INSERT ON CONFLICT + refresh visão · SQL"| db
+  ps o--o|"INSERT ON CONFLICT · SQL"| db
+  pp o--o|"UPSERT · SQL"| db
+  lim o--o|"DELETE antigos · SQL"| db
+  class pw,ps,pp comp
+  class cons,val,inbox,lim shared
+  class mq,db ext` + CLS + B('p')
+},
+{ id:'explant-weather-worker', nav:'explant-weather-worker', title:'explant-weather-worker: fonte nova é só um adaptador', st:'Changes 2 e 4a–4e · propostas',
+  text:'O núcleo cuida de taxa, normalização, agregação horária, upsert e outbox. Um adaptador só sabe listar estações e coletar uma janela; nunca toca banco nem broker. Só muda o que tem hash diferente, então coleta repetida não publica nada.',
+  cap:'Limite tracejado: explant-weather-worker, contêiner Python 3.12 asyncio (APScheduler, httpx). CEMADEN e INMET exigem credencial; sem ela a fonte fica sem_credencial e as outras seguem.',
+  src:`flowchart TB
+  fontes["fa:fa-tower-broadcast <b>Fontes governamentais</b><br/><i>[Sistemas externos]</i><br/>Alerta Rio XML, ANA, CEMADEN,<br/>INMET, SIBH, FUNCEME"]
+  subgraph w["explant-weather-worker"]
+    direction TB
+    ag["fa:fa-clock <b>Agendador</b><br/><i>[Componente: APScheduler]</i><br/>Um job por fonte, max_instances 1"]
+    nu["fa:fa-gears <b>Núcleo de coleta</b><br/><i>[Componente]</i><br/>Normaliza, faixas físicas, UTC, saúde"]
+    ad["fa:fa-puzzle-piece <b>Adaptadores de fonte</b><br/><i>[Componente: interface Fonte]</i><br/>estacoes() e coletar(janela)"]
+    ht["fa:fa-plug <b>Cliente HTTP limitado</b><br/><i>[Componente: httpx + aiolimiter + tenacity]</i><br/>Taxa por host, Retry-After"]
+    agr["fa:fa-layer-group <b>Agregação horária</b><br/><i>[Componente]</i><br/>Soma, média, média vetorial, h01"]
+    re["fa:fa-box-archive <b>Repositório clima</b><br/><i>[Componente: SQLAlchemy + Alembic]</i><br/>Upsert com hash, fonte_estado"]
+    ma["fa:fa-broom <b>Manutenção</b><br/><i>[Componente: job diário]</i><br/>Partições e retenção"]
+    outw["fa:fa-paper-plane <b>OutboxWriter</b><br/><i>[explant_shared.outbox]</i>"]
+    relay["fa:fa-arrows-rotate <b>OutboxRelay</b><br/><i>[explant_shared.relay]</i>"]
+  end
+  wdb[("fa:fa-database <b>explant-weather-db</b><br/><i>[Contêiner: PostgreSQL]</i><br/>schema clima")]
+  mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
+
+  ag o--o|"Chama executar(fonte)"| nu
+  nu o--o|"Chama estacoes() / coletar(janela)"| ad
+  ad o--o|"Chama get()"| ht
+  ht o--o|"GET · HTTPS (XML, JSON)"| fontes
+  nu o--o|"Chama agregar()"| agr
+  nu o--o|"Chama upsert()"| re
+  re o--o|"Grava weather.* na mesma transação"| outw
+  re o--o|"INSERT ON CONFLICT WHERE hash difere · SQL"| wdb
+  outw o--o|"INSERT clima.outbox · SQL"| wdb
+  relay o--o|"LISTEN + SELECT SKIP LOCKED · SQL"| wdb
+  relay o--o|"Publica weather.station / observation / health · AMQP"| mq
+  ma o--o|"CREATE / DROP PARTITION · SQL"| wdb
+  class ag,nu,ad,ht,agr,re,ma comp
+  class outw,relay shared
+  class fontes,wdb,mq ext` + CLS + B('w')
+},
+{ id:'explant-climate-worker', nav:'explant-climate-worker', title:'explant-climate-worker: estações primeiro, NASA quando faltar', st:'Change 5 · proposta',
+  text:'Para cada dia e variável, a série usa a média das estações próximas que têm cobertura suficiente e recorre à NASA POWER no resto, registrando a origem. Só com NASA, o resultado tem de ser idêntico ao da Lambda.',
+  cap:'Limite tracejado: explant-climate-worker, contêiner Python 3.12 + FastStream. A NASA POWER é chamada no máximo uma vez por comando, com cache em climate.nasa_cache.',
+  src:`flowchart TB
+  mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
+  subgraph c["explant-climate-worker"]
+    direction TB
+    cons["fa:fa-download <b>Consumidor de comandos</b><br/><i>[explant_shared.consumidor]</i><br/>Fila climate.commands"]
+    inbox["fa:fa-inbox <b>Inbox</b><br/><i>[explant_shared.inbox]</i>"]
+    mo["fa:fa-calendar-days <b>MontadorDeSerie</b><br/><i>[Componente]</i><br/>Escolhe a origem por dia e variável"]
+    le["fa:fa-magnifying-glass <b>LeitorDeEstacoes</b><br/><i>[Componente: SQL]</i><br/>Raio caixa + haversine, dia UTC−3"]
+    np["fa:fa-satellite <b>ClienteNasaPower</b><br/><i>[Componente: httpx]</i><br/>Uma chamada por comando, cache"]
+    et["fa:fa-droplet <b>CalculoET0</b><br/><i>[Componente]</i><br/>Hargreaves, igual à Lambda"]
+    outw["fa:fa-paper-plane <b>OutboxWriter</b><br/><i>[explant_shared.outbox]</i>"]
+    relay["fa:fa-arrows-rotate <b>OutboxRelay</b><br/><i>[explant_shared.relay]</i>"]
+  end
+  db[("fa:fa-database <b>explant-database</b><br/><i>[Contêiner: PostgreSQL]</i><br/>leitura + schema climate")]
+  nasa["fa:fa-satellite <b>NASA POWER</b><br/><i>[Sistema externo]</i>"]
+
+  mq o--o|"Entrega climate.series.build · AMQP"| cons
+  cons o--o|"Chama registrar()"| inbox
+  cons o--o|"Chama montar()"| mo
+  mo o--o|"Chama diarios()"| le
+  le o--o|"SELECT leitura.observacao_horaria · SQL"| db
+  mo o--o|"Chama obter()"| np
+  np o--o|"GET daily/point · HTTPS/JSON"| nasa
+  np o--o|"SELECT / INSERT nasa_cache · SQL"| db
+  mo o--o|"Chama et0()"| et
+  mo o--o|"Grava climate.series.ready ou failed"| outw
+  inbox o--o|"INSERT climate.inbox · SQL"| db
+  outw o--o|"INSERT climate.outbox · SQL"| db
+  relay o--o|"LISTEN + SELECT SKIP LOCKED · SQL"| db
+  relay o--o|"Publica climate.series.* · AMQP"| mq
+  class mo,le,np,et comp
+  class cons,inbox,outw,relay shared
+  class mq,db,nasa ext` + CLS + B('c')
+},
+{ id:'explant-simulation-worker', nav:'explant-simulation-worker', title:'explant-simulation-worker: a saga dona da simulação', st:'Change 6 · proposta',
+  text:'Um simulation.run abre a saga e pede o clima; climate.series.ready roda o AquaCrop num processo separado e fecha com completed. Cada transição grava saga e outbox juntas, e o vigia de prazo encerra quem passar do tempo.',
+  cap:'Limite tracejado: explant-simulation-worker, contêiner Python 3.12 + FastStream + AquaCrop 3.0.11. Transições: recebida → clima_solicitado → simulando → concluida, ou falhou (falha do clima ou tempo_esgotado). Mensagem para saga já encerrada é confirmada e ignorada.',
+  src:`flowchart TB
+  mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
+  subgraph s["explant-simulation-worker"]
+    direction TB
+    cc["fa:fa-download <b>Consumidor de comandos</b><br/><i>[explant_shared.consumidor]</i><br/>Fila simulation.commands"]
+    ce["fa:fa-download <b>Consumidor de eventos</b><br/><i>[explant_shared.consumidor]</i><br/>climate.series.ready / failed"]
+    inbox["fa:fa-inbox <b>Inbox</b><br/><i>[explant_shared.inbox]</i>"]
+    sg["fa:fa-diagram-project <b>Orquestrador da saga</b><br/><i>[Componente]</i><br/>Transições e o que cada uma publica"]
+    vp["fa:fa-clock <b>Vigia de prazo</b><br/><i>[Componente: varredura 5 s]</i><br/>tempo_esgotado"]
+    ex["fa:fa-microchip <b>Executor do modelo</b><br/><i>[Componente: ProcessPoolExecutor]</i><br/>SIMULATION_CONCORRENCIA processos"]
+    mo["fa:fa-seedling <b>modelo.py</b><br/><i>[Componente: AquaCrop extraído da Lambda]</i><br/>Usa regions.json"]
+    re["fa:fa-box-archive <b>Repositório da saga</b><br/><i>[Componente: SQLAlchemy]</i><br/>simulacao.saga"]
+    outw["fa:fa-paper-plane <b>OutboxWriter</b><br/><i>[explant_shared.outbox]</i>"]
+    relay["fa:fa-arrows-rotate <b>OutboxRelay</b><br/><i>[explant_shared.relay]</i>"]
+  end
+  db[("fa:fa-database <b>explant-database</b><br/><i>[Contêiner: PostgreSQL]</i><br/>schema simulacao")]
+
+  mq o--o|"Entrega simulation.run · AMQP"| cc
+  mq o--o|"Entrega climate.series.* · AMQP"| ce
+  cc o--o|"Chama registrar()"| inbox
+  ce o--o|"Chama registrar()"| inbox
+  cc o--o|"Chama iniciar()"| sg
+  ce o--o|"Chama avancar()"| sg
+  vp o--o|"Chama expirar()"| sg
+  sg o--o|"Chama submit()"| ex
+  ex o--o|"Chama simular() em processo filho"| mo
+  sg o--o|"Chama salvar()"| re
+  sg o--o|"Grava climate.series.build e simulation.*"| outw
+  re o--o|"SELECT FOR UPDATE SKIP LOCKED · SQL"| db
+  inbox o--o|"INSERT simulacao.inbox · SQL"| db
+  outw o--o|"INSERT simulacao.outbox · SQL"| db
+  relay o--o|"LISTEN + SELECT SKIP LOCKED · SQL"| db
+  relay o--o|"Publica · AMQP confirms"| mq
+  class sg,vp,ex,mo,re comp
+  class cc,ce,inbox,outw,relay shared
+  class mq,db ext` + CLS + B('s')
+},
+{ id:'explant-shared', nav:'explant-shared', title:'explant-shared: o que nenhum serviço reimplementa', st:'Change 1 · em andamento, código existe',
+  text:'Biblioteca Python copiada em todas as imagens, não um contêiner. Concentra o contrato das mensagens e a garantia de entrega: outbox e relay em quem publica, inbox e retry com fila morta em quem consome.',
+  cap:'Limite tracejado: explant-shared, biblioteca Python 3.12 (pydantic, FastStream, structlog) copiada em todas as imagens. Os nomes são os módulos e classes que já estão em services/explant-shared/explant_shared.',
+  src:`flowchart TB
+  svc["fa:fa-cubes <b>Serviços</b><br/><i>[gateway, projector, weather,<br/>climate, simulation]</i>"]
+  subgraph sh["explant-shared"]
+    direction TB
+    env["fa:fa-envelope <b>envelope</b><br/><i>[Envelope pydantic]</i><br/>message_id, type, version, occurred_at"]
+    ct["fa:fa-file-contract <b>contratos</b><br/><i>[validar, payloads por type]</i><br/>Catálogo v1 de mensagens"]
+    ob["fa:fa-paper-plane <b>outbox</b><br/><i>[gravar_na_outbox, ddl_outbox]</i><br/>INSERT + NOTIFY por schema"]
+    rl["fa:fa-arrows-rotate <b>relay</b><br/><i>[Relay]</i><br/>LISTEN/NOTIFY + varredura 1 s"]
+    pb["fa:fa-bullhorn <b>publicador</b><br/><i>[Publicador]</i><br/>Publisher confirms"]
+    tp["fa:fa-sitemap <b>topologia</b><br/><i>[declarar_topologia, Fila]</i><br/>Exchanges, quorum, retry, DLQ"]
+    co["fa:fa-download <b>consumidor</b><br/><i>[Consumidor, iniciar]</i><br/>Retry com atraso e fila morta"]
+    ib["fa:fa-inbox <b>inbox</b><br/><i>[registrar]</i><br/>Idempotência por message_id"]
+    lp["fa:fa-broom <b>limpeza</b><br/><i>[executar_diario]</i><br/>Inbox e outbox com mais de 7 dias"]
+    lg["fa:fa-scroll <b>logs</b><br/><i>[configurar_logs, contexto_mensagem]</i><br/>JSON com correlation_id"]
+  end
+  db[("fa:fa-database <b>PostgreSQL</b><br/><i>[schema do serviço]</i>")]
+  mq[["fa:fa-envelopes-bulk <b>RabbitMQ</b>"]]
+
+  svc o--o|"Importa gravar_na_outbox()"| ob
+  svc o--o|"Importa Consumidor e iniciar()"| co
+  svc o--o|"Importa registrar()"| ib
+  svc o--o|"Importa Relay"| rl
+  ob o--o|"Serializa"| env
+  rl o--o|"Chama publicar()"| pb
+  pb o--o|"Usa exchanges()"| tp
+  co o--o|"Chama validar()"| ct
+  ct o--o|"Valida"| env
+  co o--o|"Usa Fila, retry e DLQ"| tp
+  co o--o|"Chama contexto_mensagem()"| lg
+  ob o--o|"INSERT outbox · SQL"| db
+  rl o--o|"SELECT SKIP LOCKED · SQL"| db
+  ib o--o|"INSERT inbox · SQL"| db
+  lp o--o|"DELETE · SQL"| db
+  pb o--o|"basic.publish · AMQP"| mq
+  tp o--o|"Declara filas e exchanges · AMQP"| mq
+  class env,ct,ob,rl,pb,tp,co,ib,lp,lg shared
+  class svc,db,mq ext` + CLS + B('sh')
+}
+];
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('nav').innerHTML = D.map(d => `<a href="#${d.id}">${esc(d.nav)}</a>`).join('');
+document.getElementById('steps').innerHTML = STEPS.map(([c,a,b]) => `<li class="${c}"><b>${esc(a)}</b>${esc(b)}</li>`).join('');
+document.getElementById('secs').innerHTML = D.map((d,i) => `
+<section id="${d.id}">
+  <div class="hd"><h2>${esc(d.title)}</h2><span class="st${d.st.startsWith('Existe')?' ok':''}">${esc(d.st)}</span></div>
+  <p>${esc(d.text)}</p>
+  <figure>
+    <div class="dg" id="dg${i}" role="img" aria-label="${esc(d.title)}">Desenhando…</div>
+    <figcaption>${esc(d.cap)}</figcaption>
+  </figure>
+  <details><summary>Código Mermaid <button class="cp" type="button" data-i="${i}">Copiar</button></summary><pre><code>${esc(d.src)}</code></pre></details>
+</section>`).join('');
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cp'); if (!b) return;
+  e.preventDefault();
+  navigator.clipboard.writeText(D[+b.dataset.i].src)
+    .then(() => { b.textContent = 'Copiado'; setTimeout(() => b.textContent = 'Copiar', 1600); })
+    .catch(() => { b.textContent = 'Abra e selecione'; });
+});
+
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+};
+let n = 0, busy = false, again = false;
+async function draw() {
+  if (busy) { again = true; return; }
+  if (!window.mermaid) { document.querySelectorAll('.dg').forEach(el => el.textContent = 'Não foi possível carregar o Mermaid. O código está abaixo.'); return; }
+  busy = true;
+  try { await document.fonts.load('16px "Schibsted Grotesk"'); await document.fonts.load('900 16px "Font Awesome 6 Free"'); await document.fonts.ready; } catch (e) {}
+  mermaid.initialize({ startOnLoad:false, securityLevel:'strict', theme: isDark() ? 'dark' : 'neutral',
+    fontFamily:'Schibsted Grotesk, system-ui, sans-serif', layout:'elk',
+    themeVariables:{ fontFamily:'Schibsted Grotesk, system-ui, sans-serif', fontSize:'14px' },
+    themeCSS:`.nodeLabel,.nodeLabel p{font-size:14px;line-height:1.35}
+      .nodeLabel b{font-weight:700}
+      .nodeLabel i{font-style:normal;font-size:13px;opacity:.85}
+      .edgeLabel,.edgeLabel p,.edgeLabel span{font-size:13px;line-height:1.3}
+      .cluster-label,.cluster-label p,.cluster-label span{font-size:13px;font-weight:700}`,
+    elk:{ mergeEdges:false, nodePlacementStrategy:'BRANDES_KOEPF', considerModelOrder:'NODES_AND_EDGES', straightenEdges:true, lineHops:'arc' },
+    flowchart:{ htmlLabels:true, curve:'rounded', padding:8, nodeSpacing:18, rankSpacing:50, wrappingWidth:170 } });
+  for (let i = 0; i < D.length; i++) {
+    const el = document.getElementById('dg' + i);
+    try { const { svg } = await mermaid.render('m' + (n++), D[i].src); el.innerHTML = svg; const s = el.querySelector('svg'), vb = s && s.viewBox.baseVal; if (vb && vb.width) { s.removeAttribute('style'); s.removeAttribute('height'); s.dataset.w = vb.width; } }
+    catch (err) { el.textContent = 'Erro ao desenhar: ' + err.message; }
+  }
+  busy = false;
+  ajustar();
+  if (again) { again = false; draw(); }
+}
+function ajustar() {
+  const svgs = [...document.querySelectorAll('.dg svg[data-w]')];
+  if (!svgs.length) return;
+  const livre = document.querySelector('.dg').clientWidth;
+  const k = Math.min(1, livre / Math.max(...svgs.map(s => +s.dataset.w)));
+  for (const s of svgs) s.style.width = Math.round(+s.dataset.w * k) + 'px';
+}
+const ro = new ResizeObserver(ajustar);
+ro.observe(document.getElementById('secs'));
+draw();
+const mo = new MutationObserver(draw);
+mo.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+}
+</script>
+</body>
+</html>
