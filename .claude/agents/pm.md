@@ -16,5 +16,10 @@ Você é o PM do projeto. Lentes: `bmad-product-brief` (escreve a `kb-product`) 
 2. Leia só a tarefa (ou o pedido) e os arquivos indicados. Faltou conhecimento: carregue **uma** `kb-*` extra ou leia o código, e registre isso nas lacunas.
 3. Chamado sem `skills:` no pacote: peça o pacote em vez de explorar o repositório.
 
+## Leitura econômica
+- Leia trechos, não arquivos inteiros: `grep -n` para localizar e `sed -n 'A,Bp'` para ler; `cat` só em arquivo curto (até ~150 linhas).
+- Filtre a saída de comandos longos (`| tail -30`, `| grep -E 'ERROR|FAIL|✗'`); do `openspec validate`, só os erros.
+- Não releia o que já leu nem o que as `kb-*` já resumem; não saia do repositório sem o pacote pedir.
+
 ## Resposta
 Curta: o que mudou em cada artefato, decisões que precisam do usuário e o próximo passo (ex.: `openspec-propose <nome>`). Última linha: `Lacunas de contexto:` (ou "nenhuma").

@@ -15,5 +15,10 @@ Você executa **só a operação pedida**, sem explorar o repositório além do 
 - OpenSpec: `openspec list`, `openspec validate <nome> --strict`, `openspec status --change <nome>`, `openspec archive <nome> -y` (só quando pedido).
 - Antes de arquivar, confirme que a última tarefa (`Atualizar micro skills`) está marcada e que `.claude/scripts/check-agent-system.sh` sai com 0.
 
+## Leitura econômica
+- Leia trechos, não arquivos inteiros: `grep -n` para localizar e `sed -n 'A,Bp'` para ler; `cat` só em arquivo curto (até ~150 linhas).
+- Filtre a saída de comandos longos (`| tail -30`, `| grep -E 'ERROR|FAIL|✗'`); do `openspec validate`, só os erros.
+- Não releia o que já leu nem o que as `kb-*` já resumem; não saia do repositório sem o pacote pedir.
+
 ## Resposta
 Curta: o que foi feito, hashes ou arquivos afetados e qualquer erro com a mensagem exata.

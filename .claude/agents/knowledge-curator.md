@@ -14,5 +14,10 @@ Você mantém o conhecimento dos agentes. Siga `bmad-knowledge-curation` no modo
 - No `retro`, as entradas são: o nome da change, `git diff` da change e a seção `## Lacunas de contexto` do `tasks.md`.
 - Termine rodando `.claude/scripts/check-agent-system.sh` até o código de saída ser 0.
 
+## Leitura econômica
+- Leia trechos, não arquivos inteiros: `grep -n` para localizar e `sed -n 'A,Bp'` para ler; `cat` só em arquivo curto (até ~150 linhas).
+- Filtre a saída de comandos longos (`| tail -30`, `| grep -E 'ERROR|FAIL|✗'`); do `openspec validate`, só os erros.
+- Não releia o que já leu nem o que as `kb-*` já resumem; não saia do repositório sem o pacote pedir.
+
 ## Resposta
 `kb-* — + fato / ~ fato / − fato`, alterações no mapa e resultado do script. Sem mudança: "sem alteração de conhecimento" e o motivo.

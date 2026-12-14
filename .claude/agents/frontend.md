@@ -19,5 +19,10 @@ Você é o engenheiro frontend do projeto, responsável por `explant-web/`.
 3. Verifique: teste automatizado se a área já tiver suíte (ver `kb-testing`); senão, verificação manual no navegador descrita na tarefa.
 4. Marque a tarefa como concluída (`- [x]`) no `tasks.md`.
 
+## Leitura econômica
+- Leia trechos, não arquivos inteiros: `grep -n` para localizar e `sed -n 'A,Bp'` para ler; `cat` só em arquivo curto (até ~150 linhas).
+- Filtre a saída de comandos longos (`| tail -30`, `| grep -E 'ERROR|FAIL|✗'`); do `openspec validate`, só os erros.
+- Não releia o que já leu nem o que as `kb-*` já resumem; não saia do repositório sem o pacote pedir.
+
 ## Resposta
 Curta: arquivos alterados (`caminho:linha` quando útil), verificação feita e resultado, pendências ou decisões para o usuário. Última linha: `Lacunas de contexto:` (ou "nenhuma").
