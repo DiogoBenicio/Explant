@@ -20,6 +20,10 @@ context: |
   - explant-web/: frontend estático (HTML/CSS/JS puro, sem build), Chart.js 4.4.1
     via CDN, estado do jogador em localStorage.
   - explant-web/proxy.py: proxy CORS local (porta 8001) para desenvolvimento.
+  - services/: microserviços Python 3.12 assíncronos por RabbitMQ (docker compose
+    na raiz): explant-shared (envelope, contratos, outbox, inbox, logs),
+    explant-gateway-api (FastAPI), explant-projector-worker (projeção CQRS),
+    explant-proxy-nginx (borda) e explant-database (Postgres, schema por serviço).
 
   ## Mapa de capabilities (openspec/specs/)
   - region-catalog: catálogo de regiões (id, nome, coordenadas, solo).
@@ -33,6 +37,10 @@ context: |
   - player-progress: melhor score, conquistas e preferência de som.
   - audio-feedback: efeitos sonoros sintetizados.
   - farm-game: minijogo "Fazendinha".
+  - local-orchestration: docker compose, .env, borda nginx e bancos locais.
+  - messaging-backbone: topologia RabbitMQ, envelope, outbox, inbox e retentativa.
+  - read-projection: projeção de leitura (CQRS) escrita pelo projector.
+  - api-gateway: API HTTP do gateway (saúde e, depois, rotas de leitura).
 
   ## Convenções
   - Nomes de campos da API são em português (regiao, dt_i, dt_f, agua,
@@ -40,8 +48,9 @@ context: |
     parte do contrato público: não renomear sem uma change MODIFIED.
   - O catálogo de regiões existe duplicado em lambda_function.py e app.js;
     qualquer alteração deve manter ambos sincronizados (ver region-catalog).
-  - Não há suíte de testes automatizados; cada Scenario das specs é um caso
-    de teste manual ou candidato a teste automatizado.
+  - proj-lambda/ e explant-web/ não têm suíte de testes automatizados; cada
+    Scenario é caso de teste manual. services/ tem pytest em container
+    (unitário e integração com o compose; ver README e kb-services).
   - Orquestração de agentes e mapa de micro skills: ver CLAUDE.md.
 
 rules:

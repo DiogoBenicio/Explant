@@ -1,0 +1,259 @@
+# Explant assíncrono: 9 containers (D8). Subida padrão: nginx, gateway, broker, database, projector.
+# Pendentes (profile "pendente"): weather-worker, weather-db, climate-worker, simulation-worker.
+# Variáveis vêm do .env (copie de .env.example). Senhas obrigatórias: ${VAR:?...}.
+# Testes: EXPLANT_BUILD_TARGET=teste docker compose run --rm --build --no-deps <serviço> pytest
+
+name: explant
+
+x-log-env: &log-env
+  TZ: ${TZ:-UTC}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-heartbeat: &heartbeat
+  test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat')<30 else 1)"]
+  interval: 15s
+  timeout: 5s
+  retries: 2
+  start_period: 20s
+
+services:
+  explant-proxy-nginx:
+    image: nginx:1.27-alpine
+    container_name: explant-proxy-nginx
+    restart: unless-stopped
+    depends_on:
+      explant-gateway-api:
+        condition: service_started   # nginx sobe com o gateway fora (resolver 127.0.0.11)
+    environment:
+      EXPLANT_RATE_LIMIT_POR_MIN: ${EXPLANT_RATE_LIMIT_POR_MIN:-60}
+    volumes:
+      - ./services/explant-proxy-nginx/templates:/etc/nginx/templates:ro
+      - ./explant-web:/usr/share/nginx/html:ro
+    ports:
+      - "${EXPLANT_HTTP_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  explant-gateway-api:
+    build:
+      context: .
+      dockerfile: services/explant-gateway-api/Dockerfile
+      target: ${EXPLANT_BUILD_TARGET:-runtime}
+    image: explant-gateway-api:${EXPLANT_BUILD_TARGET:-local}
+    container_name: explant-gateway-api
+    restart: unless-stopped
+    depends_on:
+      explant-database:
+        condition: service_healthy
+      explant-mensageria-broker:
+        condition: service_healthy
+    environment:
+      <<: *log-env
+      EXPLANT_DATABASE_DSN: postgresql+asyncpg://explant_gateway:${EXPLANT_DB_GATEWAY_PASSWORD:?defina EXPLANT_DB_GATEWAY_PASSWORD no .env}@explant-database:5432/${EXPLANT_DB_NAME:-explant}
+      EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
+      EXPLANT_TESTE_SSE: ${EXPLANT_TESTE_SSE:-false}
+      MENSAGERIA_RETRY_ATRASOS: ${MENSAGERIA_RETRY_ATRASOS:-5s,30s,5m}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  explant-projector-worker:
+    build:
+      context: .
+      dockerfile: services/explant-projector-worker/Dockerfile
+      target: ${EXPLANT_BUILD_TARGET:-runtime}
+    image: explant-projector-worker:${EXPLANT_BUILD_TARGET:-local}
+    container_name: explant-projector-worker
+    restart: unless-stopped
+    depends_on:
+      explant-database:
+        condition: service_healthy
+      explant-mensageria-broker:
+        condition: service_healthy
+    environment:
+      <<: *log-env
+      EXPLANT_DATABASE_DSN: postgresql+asyncpg://explant_projector:${EXPLANT_DB_PROJECTOR_PASSWORD:?defina EXPLANT_DB_PROJECTOR_PASSWORD no .env}@explant-database:5432/${EXPLANT_DB_NAME:-explant}
+      EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
+      MENSAGERIA_RETRY_ATRASOS: ${MENSAGERIA_RETRY_ATRASOS:-5s,30s,5m}
+    healthcheck: *heartbeat
+
+  explant-mensageria-broker:
+    image: rabbitmq:4.1-management-alpine
+    container_name: explant-mensageria-broker
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-explant}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}
+    volumes:
+      - explant-mensageria-dados:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+  explant-database:
+    image: postgres:16-alpine
+    container_name: explant-database
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      POSTGRES_DB: ${EXPLANT_DB_NAME:-explant}
+      POSTGRES_USER: ${EXPLANT_DB_ADMIN_USER:-explant_admin}
+      POSTGRES_PASSWORD: ${EXPLANT_DB_ADMIN_PASSWORD:?defina EXPLANT_DB_ADMIN_PASSWORD no .env}
+      # lidas pelo init (.sh) só com volume vazio
+      EXPLANT_DB_GATEWAY_PASSWORD: ${EXPLANT_DB_GATEWAY_PASSWORD:?defina EXPLANT_DB_GATEWAY_PASSWORD no .env}
+      EXPLANT_DB_PROJECTOR_PASSWORD: ${EXPLANT_DB_PROJECTOR_PASSWORD:?defina EXPLANT_DB_PROJECTOR_PASSWORD no .env}
+      EXPLANT_DB_CLIMATE_PASSWORD: ${EXPLANT_DB_CLIMATE_PASSWORD:?defina EXPLANT_DB_CLIMATE_PASSWORD no .env}
+      EXPLANT_DB_SIMULATION_PASSWORD: ${EXPLANT_DB_SIMULATION_PASSWORD:?defina EXPLANT_DB_SIMULATION_PASSWORD no .env}
+    volumes:
+      - explant-database-dados:/var/lib/postgresql/data
+      - ./services/explant-database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${EXPLANT_DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # ---------------- pendentes (profile "pendente") ----------------
+
+  explant-weather-db:
+    profiles: ["pendente"]
+    image: postgres:16-alpine
+    container_name: explant-weather-db
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      POSTGRES_DB: ${WEATHER_DB_NAME:-explant_weather}
+      POSTGRES_USER: ${WEATHER_DB_USER:-explant_weather}
+      POSTGRES_PASSWORD: ${WEATHER_DB_PASSWORD:?defina WEATHER_DB_PASSWORD no .env}
+    volumes:
+      - explant-weather-dados:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${WEATHER_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  explant-weather-worker:
+    profiles: ["pendente"]
+    build:
+      context: .
+      dockerfile: services/explant-weather-worker/Dockerfile
+    image: explant-weather-worker:local
+    container_name: explant-weather-worker
+    restart: unless-stopped
+    depends_on:
+      explant-weather-db:
+        condition: service_healthy
+      explant-mensageria-broker:
+        condition: service_healthy
+    # só o que o worker precisa: sem senhas de outros papéis nem admin (env_file: .env as vazaria)
+    environment:
+      <<: *log-env
+      WEATHER_RETENCAO_DIAS:
+      WEATHER_JANELA_HORAS:
+      WEATHER_CB_LIMITE:
+      WEATHER_CB_PAUSA_MIN:
+      WEATHER_LOTE_EVENTO:
+      ALERTARIO_ENABLED:
+      ALERTARIO_CRON:
+      ALERTARIO_RATE_POR_S:
+      ANA_ENABLED:
+      ANA_CRON:
+      ANA_RATE_POR_S:
+      ANA_ORCAMENTO_S:
+      ANA_JANELA_HORAS:
+      ANA_HIDROWEB_USER:
+      ANA_HIDROWEB_PASSWORD:
+      CEMADEN_ENABLED:
+      CEMADEN_EMAIL:
+      CEMADEN_PASSWORD:
+      CEMADEN_CRON:
+      CEMADEN_RATE_POR_S:
+      CEMADEN_UFS:
+      INMET_ENABLED:
+      INMET_TOKEN:
+      INMET_CRON:
+      INMET_RATE_POR_S:
+      INMET_ALERTARIO_ENABLED:
+      INMET_ALERTARIO_URL:
+      SIBH_ENABLED:
+      SIBH_CRON:
+      SIBH_RATE_POR_S:
+      SIBH_SKIP_OWNERS:
+      FUNCEME_ENABLED:
+      FUNCEME_CRON:
+      FUNCEME_RATE_POR_S:
+      FUNCEME_ORCAMENTO_S:
+      FUNCEME_SKIP_INSTITUICOES:
+      WEATHER_DATABASE_DSN: postgresql+asyncpg://${WEATHER_DB_USER:-explant_weather}:${WEATHER_DB_PASSWORD:?defina WEATHER_DB_PASSWORD no .env}@explant-weather-db:5432/${WEATHER_DB_NAME:-explant_weather}
+      EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
+    healthcheck: *heartbeat
+
+  explant-climate-worker:
+    profiles: ["pendente"]
+    build:
+      context: .
+      dockerfile: services/explant-climate-worker/Dockerfile
+    image: explant-climate-worker:local
+    container_name: explant-climate-worker
+    restart: unless-stopped
+    depends_on:
+      explant-database:
+        condition: service_healthy
+      explant-weather-db:
+        condition: service_healthy
+      explant-mensageria-broker:
+        condition: service_healthy
+    environment:
+      <<: *log-env
+      EXPLANT_DATABASE_DSN: postgresql+asyncpg://explant_climate:${EXPLANT_DB_CLIMATE_PASSWORD:?defina EXPLANT_DB_CLIMATE_PASSWORD no .env}@explant-database:5432/${EXPLANT_DB_NAME:-explant}
+      WEATHER_DATABASE_DSN: postgresql+asyncpg://${WEATHER_DB_USER:-explant_weather}:${WEATHER_DB_PASSWORD:?defina WEATHER_DB_PASSWORD no .env}@explant-weather-db:5432/${WEATHER_DB_NAME:-explant_weather}
+      EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
+      CLIMATE_RAIO_KM: ${CLIMATE_RAIO_KM:-30}
+      CLIMATE_COBERTURA_MIN_HORAS: ${CLIMATE_COBERTURA_MIN_HORAS:-20}
+      NASA_POWER_TIMEOUT_S: ${NASA_POWER_TIMEOUT_S:-30}
+    healthcheck: *heartbeat
+
+  explant-simulation-worker:
+    profiles: ["pendente"]
+    build:
+      context: .
+      dockerfile: services/explant-simulation-worker/Dockerfile
+    image: explant-simulation-worker:local
+    container_name: explant-simulation-worker
+    restart: unless-stopped
+    depends_on:
+      explant-database:
+        condition: service_healthy
+      explant-mensageria-broker:
+        condition: service_healthy
+    environment:
+      <<: *log-env
+      EXPLANT_DATABASE_DSN: postgresql+asyncpg://explant_simulation:${EXPLANT_DB_SIMULATION_PASSWORD:?defina EXPLANT_DB_SIMULATION_PASSWORD no .env}@explant-database:5432/${EXPLANT_DB_NAME:-explant}
+      EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
+      SIMULATION_SAGA_TIMEOUT_S: ${SIMULATION_SAGA_TIMEOUT_S:-180}
+      SIMULATION_CONCORRENCIA: ${SIMULATION_CONCORRENCIA:-2}
+    healthcheck: *heartbeat
+
+volumes:
+  explant-database-dados:
+  explant-weather-dados:
+  explant-mensageria-dados:

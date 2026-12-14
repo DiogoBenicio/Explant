@@ -20,6 +20,10 @@ Fontes: `git branch` (fluxo informado pelo usuário), `openspec/specs/lambda-dep
 
 ## Repositório
 - Branches: `develop` = integração (trabalho do dia a dia), `main` = produção. Push direto em `main` só com pedido explícito.
+- **Docs de arquitetura (todo commit/push/merge em `develop`):** se a mudança mexe em `services/`, `proj-lambda/`, `explant-web/`, `docker-compose.yml` ou `openspec/` (specs, changes, roadmap), confira e atualize:
+  - `doc/architecture.md`: só texto, sem código, **resumido** (~50 linhas). Ajuste a tabela de módulos, os fluxos e as regras; troque em vez de acrescentar. Nunca o regenere por script.
+  - `doc/architecture-diagram.html`: módulo ou conexão nova no array `D` (nível 2 e o nível 3 do módulo) e situação das changes em `STEPS`; abra no navegador e confira se todos os diagramas renderizam.
+  - O hook `.claude/scripts/check-architecture-docs.sh` bloqueia o push sem isso. Se não precisar atualizar: `git rev-parse HEAD > "$(git rev-parse --git-dir)/explant-arch-docs-ok"`.
 
 ## Proxy local (`explant-web/proxy.py`)
 - `urlopen` com timeout de 300 s (cadeia em `kb-architecture`).

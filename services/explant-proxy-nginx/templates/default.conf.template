@@ -1,0 +1,79 @@
+# Borda HTTP do Explant (D9). Renderizado pelo envsubst da imagem nginx.
+# Variável de ambiente: EXPLANT_RATE_LIMIT_POR_MIN (requisições/min por IP).
+
+# Repassa o X-Correlation-Id do cliente; sem ele, usa o $request_id do nginx.
+map $http_x_correlation_id $correlation_id_upstream {
+    default $http_x_correlation_id;
+    ""      $request_id;
+}
+
+limit_req_zone $binary_remote_addr zone=explant_api:10m rate=${EXPLANT_RATE_LIMIT_POR_MIN}r/m;
+
+server {
+    listen 80;
+    server_name _;
+
+    # DNS interno do Docker: o nginx sobe mesmo com o gateway fora.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $gateway_upstream http://explant-gateway-api:8000;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # SSE: tem precedência sobre /api/ (regex). Sem buffer, conexão de até 15 min.
+    location ~ ^/api/.+/events$ {
+        limit_req zone=explant_api burst=20 nodelay;
+        limit_req_status 429;
+
+        proxy_pass $gateway_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Correlation-Id $correlation_id_upstream;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 15m;
+        proxy_send_timeout 15m;
+    }
+
+    location /api/ {
+        limit_req zone=explant_api burst=20 nodelay;
+        limit_req_status 429;
+
+        proxy_pass $gateway_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection '';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Correlation-Id $correlation_id_upstream;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+    }
+
+    # Erros gerados pela própria borda. Sem proxy_intercept_errors:
+    # os 503/504 do gateway passam com o corpo original.
+    error_page 429 @erro_429;
+    error_page 502 @erro_502;
+    error_page 503 @erro_503;
+    error_page 504 @erro_504;
+    # Erros da leitura da requisição (antes de haver URI): location nomeada dá 500
+    # ("empty URI in redirect"), então usam URI interna. 494 = cabeçalho grande demais.
+    error_page 400 494 /_erro/400;
+    error_page 413 /_erro/413;
+    error_page 414 /_erro/414;
+
+    location = /_erro/400 { internal; default_type application/json; return 400 '{"error": "Requisição inválida"}'; }
+    location = /_erro/413 { internal; default_type application/json; return 413 '{"error": "Requisição grande demais"}'; }
+    location = /_erro/414 { internal; default_type application/json; return 414 '{"error": "Endereço grande demais"}'; }
+    location @erro_429 { default_type application/json; return 429 '{"error": "Muitas requisições"}'; }
+    location @erro_502 { default_type application/json; return 502 '{"error": "Gateway indisponível"}'; }
+    location @erro_503 { default_type application/json; return 503 '{"error": "Serviço indisponível"}'; }
+    location @erro_504 { default_type application/json; return 504 '{"error": "Tempo de resposta esgotado"}'; }
+}

@@ -8,7 +8,8 @@ description: Estado dos testes do Explant, ferramentas propostas, como verificar
 Fontes: `openspec/config.yaml` (convenções), `explant-web/test-api.html`, `proj-lambda/`, `explant-web/`
 
 ## Estado atual
-- Sem suíte automatizada (convenção no `config.yaml`) e sem CI.
+- `proj-lambda/` e `explant-web/`: sem suíte automatizada (convenção no `config.yaml`); sem CI.
+- `services/`: pytest em container (unitário + marcador `integracao`); variáveis `TESTE_AMQP_URL`, `TESTE_PG_DSN`, `TESTE_PG_<PAPEL>_DSN`; chaves com prefixo `teste.`; parar o projector na integração. Detalhes: `kb-services`.
 - Ferramenta manual: `explant-web/test-api.html`, além de `curl` na Function URL ou no emulador local. Executar a Lambda sem Docker: `kb-python-lambda`.
 
 ## Ferramentas propostas (Hipótese — confirmar com o usuário antes de adicionar)

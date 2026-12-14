@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "explant-shared"
+version = "0.1.0"
+description = "Biblioteca compartilhada do Explant: envelope, contratos, outbox, inbox, broker e logs"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2,<3",
+  "faststream[rabbit]>=0.7.9,<0.8",
+  "sqlalchemy[asyncio]>=2,<3",
+  "asyncpg",
+  "alembic",
+  "structlog",
+]
+
+[project.optional-dependencies]
+teste = ["pytest", "pytest-asyncio", "httpx"]
+
+[tool.setuptools.packages.find]
+include = ["explant_shared*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+  "integracao: exige o compose de pé (broker e bancos reais); rode com -m integracao",
+]

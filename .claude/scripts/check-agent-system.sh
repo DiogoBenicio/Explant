@@ -86,7 +86,9 @@ if [ -d "$SPECS" ]; then
     [ -f "$CONFIG" ] && { grep -qE "^  - $cap:" "$CONFIG" || fail 4 "capability '$cap' ausente do mapa de capabilities do config.yaml"; }
   done
   map_rows=$(awk '/^### Capability → kb/{c=1; next} c && /^#/{c=0} c' "$GUIDE" | grep -oE '^\| [a-z0-9-]+ \|' | tr -d '| ')
-  for r in $map_rows; do printf '%s\n' "$caps" | grep -qx "$r" || fail 4 "linha do mapa '$r' sem capability em openspec/specs/"; done
+  # Capability de change ativa (openspec/changes/<nome>/specs/<cap>) pode entrar no mapa antes do archive.
+  change_caps=$(find "$ROOT/openspec/changes" -mindepth 3 -maxdepth 3 -type d -path '*/specs/*' -not -path '*/archive/*' -printf '%f\n' 2>/dev/null | sort -u)
+  for r in $map_rows; do printf '%s\n%s\n' "$caps" "$change_caps" | grep -qx "$r" || fail 4 "linha do mapa '$r' sem capability em openspec/specs/ nem em change ativa"; done
 else
   fail 4 "openspec/specs/ não encontrado"
 fi

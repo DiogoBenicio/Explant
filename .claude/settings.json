@@ -30,5 +30,21 @@
     "aws-well-architected-review": "off",
     "launch-with-aws": "off",
     "signing-in-to-aws": "off"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git *)",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/scripts/check-architecture-docs.sh",
+            "timeout": 15,
+            "statusMessage": "Conferindo docs de arquitetura"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -1,0 +1,16 @@
+# Contexto de build na raiz: nunca levar segredos nem lixo para dentro das imagens
+**/.env
+**/.env.*
+.git
+.github
+.claude
+.agents
+.remember
+doc/
+openspec/
+pics/
+explant-web/
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.venv

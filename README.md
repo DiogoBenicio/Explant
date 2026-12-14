@@ -260,6 +260,121 @@ aws lambda create-function-url-config \
 
 ---
 
+## Serviços assíncronos (docker compose)
+
+Stack local com o gateway, o broker RabbitMQ, o banco e o projector. Os workers de fontes climáticas ficam no profile `pendente`.
+
+### Pré-requisitos
+
+- Docker ≥ 24
+- Docker Compose v2 (`docker compose version`)
+
+### Configuração
+
+```bash
+cp .env.example .env
+```
+
+Preencha no `.env`:
+
+- Senhas do broker e dos bancos (`RABBITMQ_PASSWORD`, `EXPLANT_DB_*_PASSWORD`, `WEATHER_DB_PASSWORD`, `EXPLANT_DB_ADMIN_PASSWORD`): o compose recusa subir com elas vazias.
+- Use senhas só alfanuméricas (ex.: `openssl rand -hex 24`): elas entram em URLs de conexão e caracteres como `@`, `/` ou `:` quebram o DSN.
+- O init do banco (`services/explant-database/init`) só roda com o volume vazio. Trocar uma senha depois exige `docker compose down -v` (apaga os dados) ou `ALTER ROLE <papel> PASSWORD '...'` no banco.
+- Fontes, quando for usar o profile `pendente`: `CEMADEN_EMAIL` e `CEMADEN_PASSWORD`, `INMET_TOKEN`. Vazio em credencial de fonte deixa a fonte em `sem_credencial`, sem coletar.
+- `ANA_HIDROWEB_USER` e `ANA_HIDROWEB_PASSWORD` são opcionais.
+
+### Subida
+
+```bash
+docker compose up -d
+```
+
+Sobe o nginx, o gateway, o broker, o banco e o projector.
+
+Para incluir os workers pendentes:
+
+```bash
+docker compose --profile pendente up -d
+```
+
+### Portas
+
+| Porta | Serviço | Publicação |
+|---|---|---|
+| `EXPLANT_HTTP_PORT` (8080) | nginx (site e `/api/`) | todas as interfaces |
+| `EXPLANT_DB_PORT` (5432) | banco principal | `127.0.0.1` |
+| `WEATHER_DB_PORT` (5433) | banco de clima (profile `pendente`) | `127.0.0.1` |
+| `RABBITMQ_MANAGEMENT_PORT` (15672) | painel do RabbitMQ | `127.0.0.1` |
+
+### Saúde
+
+```bash
+curl localhost:8080/api/health
+curl -XPOST localhost:8080/api/health/pipeline
+```
+
+### Testes
+
+Os testes rodam em container de teste (Python 3.12), na rede do compose, sem instalar nada no host. A imagem de teste leva a tag `:teste` (a de execução leva `:runtime`). Três suítes: biblioteca `explant-shared` (a imagem de qualquer serviço a carrega em `/srv/explant-shared/tests`), `explant-gateway-api` e `explant-projector-worker`.
+
+**Unitários** (não precisam do stack):
+
+```bash
+export EXPLANT_BUILD_TARGET=teste
+R="docker compose run --rm --build --no-deps --user $(id -u):$(id -g)"
+$R explant-gateway-api pytest -p no:cacheprovider /srv/explant-shared/tests -m "not integracao"   # biblioteca
+$R explant-gateway-api pytest -p no:cacheprovider -m "not integracao"                              # gateway
+$R explant-projector-worker pytest -p no:cacheprovider -m "not integracao"                         # projector (sem unitários: tudo é integração)
+```
+
+**Integração** (marcador `integracao`; exigem o banco e o broker do compose de pé). Variáveis lidas pelos testes, todas com prefixo `TESTE_`:
+
+| Variável | Usada por | Valor |
+|---|---|---|
+| `TESTE_AMQP_URL` | as três suítes | `amqp://<RABBITMQ_USER>:<RABBITMQ_PASSWORD>@explant-mensageria-broker:5672/` |
+| `TESTE_PG_DSN` | biblioteca | papel admin (cria e apaga schemas próprios `teste*` e `t_consumidor*`) |
+| `TESTE_PG_GATEWAY_DSN` | gateway | papel `explant_gateway` |
+| `TESTE_PG_PROJECTOR_DSN` | gateway e projector | papel `explant_projector` |
+
+Os testes do projector e do gateway fazem o papel do projector e recriam `leitura.pings`: pare o projector real antes e religue depois.
+
+```bash
+docker compose up -d
+docker compose stop explant-projector-worker
+set -a; . ./.env; set +a
+BD="@explant-database:5432/${EXPLANT_DB_NAME:-explant}"
+export EXPLANT_BUILD_TARGET=teste
+R="docker compose run --rm --build --no-deps --user $(id -u):$(id -g)
+  -e TESTE_AMQP_URL=amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD}@explant-mensageria-broker:5672/
+  -e TESTE_PG_DSN=postgresql+asyncpg://${EXPLANT_DB_ADMIN_USER:-explant_admin}:${EXPLANT_DB_ADMIN_PASSWORD}$BD
+  -e TESTE_PG_GATEWAY_DSN=postgresql+asyncpg://explant_gateway:${EXPLANT_DB_GATEWAY_PASSWORD}$BD
+  -e TESTE_PG_PROJECTOR_DSN=postgresql+asyncpg://explant_projector:${EXPLANT_DB_PROJECTOR_PASSWORD}$BD"
+$R explant-gateway-api pytest -p no:cacheprovider /srv/explant-shared/tests -m integracao   # biblioteca
+$R explant-projector-worker pytest -p no:cacheprovider -m integracao                        # projector
+$R explant-gateway-api pytest -p no:cacheprovider -m integracao                             # gateway
+unset EXPLANT_BUILD_TARGET
+docker compose up -d --build explant-projector-worker
+```
+
+**Resiliência do broker** (para o RabbitMQ no meio do teste da outbox e religa; precisa do stack de pé e do host, porque o container de teste não alcança o socket do Docker):
+
+```bash
+services/scripts/teste-resiliencia.sh [segundos_parado=30]
+```
+
+O gateway fica `unhealthy` enquanto o broker está parado e volta sozinho.
+
+### Seguir um pedido
+
+Cada resposta do gateway devolve o cabeçalho `X-Correlation-ID`. O nginx repassa o do cliente ou, se ele não mandar, envia o `$request_id` ao gateway. Filtre os logs do gateway e do projector por ele:
+
+```bash
+CID=$(curl -s -i -XPOST localhost:8080/api/health/pipeline | grep -i x-correlation-id | tr -d '\r' | awk '{print $2}')
+docker compose logs --no-color explant-gateway-api explant-projector-worker | grep "$CID"
+```
+
+Aparecem `publicada` (gateway), `processada` (projector) e `requisicao` (gateway).
+
 ## Usage Examples
 
 ### JavaScript/TypeScript

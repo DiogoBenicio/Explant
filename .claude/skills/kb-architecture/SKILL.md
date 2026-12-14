@@ -18,6 +18,9 @@ navegador → `POST /api-proxy` (proxy :8001, só em dev) → Function URL → N
 - O backend devolve métricas físicas; **toda a gamificação fica no cliente**.
 - Estado do jogador só no navegador. Não há contas nem servidor de estado.
 
+## Fluxo assíncrono (`services/`)
+cliente → nginx → gateway → outbox (mesma transação) → relay → RabbitMQ → projector (inbox idempotente) → `leitura.*` → consulta/SSE. Entrega ao menos uma vez; consumidor idempotente. Detalhes: `kb-messaging`, `kb-services`.
+
 ## Cadeia de timeouts (hoje incoerente)
 Dentro da Lambda: NASA até 30 s + AquaCrop segundos (limites em `kb-deploy`). Fora: proxy → Lambda **30 s**; cliente 120 s × até 4 tentativas.
 - O proxy (30 s) desiste antes da Lambda, que pode passar de 30 s só na NASA. Vira 500, o cliente repete e dispara novas simulações (custo).

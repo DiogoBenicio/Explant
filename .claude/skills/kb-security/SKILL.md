@@ -10,7 +10,11 @@ Fontes: `proj-lambda/lambda_function.py`, `explant-web/app.js`, `explant-web/pro
 ## Superfície
 - Function URL **pública**, sem autenticação (`auth-type NONE`), CORS `*`, sem rate limit nem WAF.
 - Cada chamada consome Lambda até o limite de tempo e memória (`kb-deploy`) e uma chamada à NASA. **Abuso = custo** (e cota da NASA).
-- Sem segredos: a NASA POWER não exige chave. A URL da Lambda é pública por design. Não há `.env`.
+- Sem segredos: a NASA POWER não exige chave. A URL da Lambda é pública por design. Não há `.env` na Lambda.
+
+## Serviços assíncronos (`services/`)
+- Borda nginx (`default.conf.template`): `limit_req` por IP é a única mitigação do ping público; erros da borda saem em JSON.
+- Senhas do `.env` alfanuméricas, pois vão em URL (AMQP/DSN). Papéis de banco por schema (`01-papeis-e-schemas.sh`). `.dockerignore` exclui `**/.env`.
 
 ## Fraquezas conhecidas
 - Validação parcial: `crop`, `agua`, `daily` e `dt_f > dt_i` são validados (400); faltam limite de intervalo de `dt_i`/`dt_f` (período enorme = execução longa) e tipo de `regiao` (`true` → região 1).
