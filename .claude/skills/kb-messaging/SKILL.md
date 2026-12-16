@@ -20,6 +20,8 @@ Fontes: `services/explant-shared/explant_shared/`, `openspec/changes/add-async-b
 - `<schema>.outbox` na mesma transação do efeito; o relay (`relay.py`) lê por `id` com `FOR UPDATE SKIP LOCKED`, publica com confirmação e marca `enviado_em`. Acorda por `LISTEN/NOTIFY` + varredura de 1 s.
 - Publicação `mandatory`: sem rota, o FastStream 0.7.9 devolve `DeliveredMessage` sem levantar; o publicador converte em `MensagemDevolvida`.
 - O relay isola linha inválida (marca e segue). Limite: um lote inteiro (100) de inválidas é relido a cada ciclo e bloqueia as seguintes.
+- Contrato weather: `LOTE_MAXIMO`=500 fixo (`explant_shared/contratos.py`); produtor usa `lote_evento()` (`WEATHER_LOTE_EVENTO`, teto 500).
+- Contrato climate: `climate.series.build` (comando) → `climate.series.ready`/`failed` v1 em `contratos.py`; falha de negócio vira `failed`, payload fora do contrato vai à DLQ.
 - Republicação (`consumidor.py:~87`) copia `message_id`/`correlation_id` e descarta `x-death`/`x-first-death`/`x-last-death`.
 - Loga `publicada` (`message_id`, `type`, `correlation_id`) após a confirmação.
 

@@ -16,5 +16,7 @@ Fontes: `openspec/specs/climate-data/spec.md` (**dona**: endpoint, parâmetros, 
 - Valor ausente (`-999`) em qualquer parâmetro levanta `DadosClimaticosIncompletos` → 502 com `details` listando as datas (lista pode ter milhares): **dono deste fato**.
 - `Tmax < Tmin` → raiz de número negativo (número complexo ou erro).
 - Datas recentes (latência de alguns dias) ou futuras não têm dado.
-- Sem cache: cada simulação chama a NASA (TODO de DynamoDB no código).
+- Lambda sem cache: cada simulação chama a NASA (TODO de DynamoDB no código).
+- `explant-climate-worker` (`app/nasa.py`, `cache.py`) reproduz a Lambda (mesma consulta e ET0, fixa em `tests/test_equivalencia_lambda.py`); cache `climate.nasa_cache` por (lat, lon exatas, dia): obtido até 90 dias após o dia vale 24 h, depois não expira.
+- Worker: -999 só derruba o dia se a variável não vier de estação; Tmax < Tmin → `datas_ausentes` com `clima_indisponivel`; dia com -999 não entra no cache.
 - Várias fontes climáticas no futuro: `doc/integracao-fontes-climaticas.md` (fora do código atual).

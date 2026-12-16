@@ -16,6 +16,8 @@ Fontes: `proj-lambda/lambda_function.py`, `explant-web/app.js`, `explant-web/pro
 - Borda nginx (`default.conf.template`): `limit_req` por IP é a única mitigação do ping público; erros da borda saem em JSON.
 - Senhas do `.env` alfanuméricas, pois vão em URL (AMQP/DSN). Papéis de banco por schema (`01-papeis-e-schemas.sh`). `.dockerignore` exclui `**/.env`.
 
+- Rotas de clima (`/api/*`, leitura): parâmetros validados na rota (texto ≤ 64 imprimível, inteiros só ASCII, `nan`/`inf` rejeitados), consulta com `READ ONLY` e timeout 2 s (503), docs só com `EXPLANT_API_DOCS=true` (`kb-services`).
+
 ## Fraquezas conhecidas
 - Validação parcial: `crop`, `agua`, `daily` e `dt_f > dt_i` são validados (400); faltam limite de intervalo de `dt_i`/`dt_f` (período enorme = execução longa) e tipo de `regiao` (`true` → região 1).
 - Erros 500 e 502 vazam detalhe interno no campo `details` (formato: `kb-api-contract`); o proxy agora repassa o corpo da Lambda ao navegador.
@@ -29,3 +31,4 @@ Corpo não JSON ou vazio · `regiao` texto/negativo/float · datas invertidas, f
 ## Regras
 - Mudança que amplia superfície (novo endpoint, origem, parâmetro) exige cenário de abuso na spec.
 - Nunca registrar nem devolver stack trace ao cliente em código novo.
+- Coleta externa (weather-worker): `ClienteHttp` limita resposta a 5 MB, prazo 90 s e taxa por host; XML via `defusedxml`; credencial nunca em log/outbox (`kb-weather-sources`).

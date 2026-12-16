@@ -13,15 +13,15 @@ Resumo dos módulos e de como eles se falam. Os diagramas C4 (contêineres e com
 |---|---|---|---|
 | `explant-web` | Jogo no navegador: formulário, gráfico, score, Fazendinha | — / 7 | Existe; a 7 troca a chamada da API |
 | `proj-lambda` | Clima da NASA POWER + AquaCrop numa só invocação | — | Existe, intocada |
-| `explant-proxy-nginx` | Única porta aberta: estáticos, `/api/`, SSE, limite por IP | 1 | Em andamento |
-| `explant-gateway-api` | FastAPI: lê a projeção, grava comandos, entrega SSE | 1, 3, 6 | Só `/api/health` |
-| `explant-mensageria-broker` | RabbitMQ: comandos, eventos, retry e fila morta | 1 | Em andamento |
-| `explant-database` | PostgreSQL: um schema por serviço + projeção `leitura` | 1 | Em andamento |
-| `explant-projector-worker` | Único que escreve em `leitura` | 1 | Em andamento |
-| `explant-weather-worker` + `explant-weather-db` | Coleta horária das estações (Alerta Rio, ANA, CEMADEN, INMET, SIBH, FUNCEME) | 2, 4a–4e | Proposta |
-| `explant-climate-worker` | Série diária e ET0: estações próximas, NASA POWER quando faltar | 5 | Proposta |
+| `explant-proxy-nginx` | Única porta aberta: estáticos, `/api/`, SSE, limite por IP | 1 | Pronto |
+| `explant-gateway-api` | FastAPI: lê a projeção, grava comandos, entrega SSE | 1, 3, 6 | Saúde e rotas de clima; simulação na 6 |
+| `explant-mensageria-broker` | RabbitMQ: comandos, eventos, retry e fila morta | 1 | Pronto |
+| `explant-database` | PostgreSQL: um schema por serviço + projeção `leitura` | 1 | Pronto |
+| `explant-projector-worker` | Único que escreve em `leitura` | 1, 2 | Pronto (pings e clima) |
+| `explant-weather-worker` + `explant-weather-db` | Coleta horária das estações (Alerta Rio, ANA, CEMADEN, INMET, SIBH, FUNCEME) | 2, 4.0, 4a–4e | Alerta Rio pronto; demais implementadas, verificação pendente |
+| `explant-climate-worker` | Série diária e ET0: estações próximas, NASA POWER quando faltar | 5 | Pronto |
 | `explant-simulation-worker` | Saga da simulação e AquaCrop | 6 | Proposta |
-| `explant-shared` | Biblioteca comum: envelope, contratos, outbox, inbox, retry, logs | 1 | Em andamento |
+| `explant-shared` | Biblioteca comum: envelope, contratos, outbox, inbox, retry, logs, geo | 1, 3 | Pronto |
 
 ## Simulação (assíncrona)
 
@@ -34,7 +34,7 @@ Resumo dos módulos e de como eles se falam. Os diagramas C4 (contêineres e com
 
 ## Dados climáticos
 
-O weather-worker coleta cada fonte no seu agendamento, respeitando o limite de cada host, e grava no `explant-weather-db`. Só o que mudou vira evento `weather.*`; o projector leva isso para `leitura`, de onde leem o gateway (`/api/stations`, `/api/observations`) e o climate-worker.
+O weather-worker coleta cada fonte no seu agendamento, respeitando o limite de cada host, e grava no `explant-weather-db`. Só o que mudou vira evento `weather.*`; o projector leva isso para `leitura`, de onde leem o gateway (`/api/sources`, `/api/stations`, `/api/stations/nearest`, `/api/observations`, `/api/observations/latest`) e o climate-worker. Fonte sem credencial fica em `sem_credencial`, sem coletar.
 
 ## Regras que valem para todos
 

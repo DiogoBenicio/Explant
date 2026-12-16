@@ -23,7 +23,8 @@ context: |
   - services/: microserviços Python 3.12 assíncronos por RabbitMQ (docker compose
     na raiz): explant-shared (envelope, contratos, outbox, inbox, logs),
     explant-gateway-api (FastAPI), explant-projector-worker (projeção CQRS),
-    explant-proxy-nginx (borda) e explant-database (Postgres, schema por serviço).
+    explant-proxy-nginx (borda), explant-database (Postgres, schema por serviço),
+    explant-weather-worker (coleta das fontes de clima) e explant-weather-db.
 
   ## Mapa de capabilities (openspec/specs/)
   - region-catalog: catálogo de regiões (id, nome, coordenadas, solo).
@@ -41,6 +42,9 @@ context: |
   - messaging-backbone: topologia RabbitMQ, envelope, outbox, inbox e retentativa.
   - read-projection: projeção de leitura (CQRS) escrita pelo projector.
   - api-gateway: API HTTP do gateway (saúde e, depois, rotas de leitura).
+  - weather-ingestion: coleta contínua de observações horárias das fontes governamentais.
+  - weather-query: rotas HTTP de leitura de fontes, estações e observações.
+  - climate-series: série diária de clima e ET0 por ponto (estações + NASA POWER).
 
   ## Convenções
   - Nomes de campos da API são em português (regiao, dt_i, dt_f, agua,

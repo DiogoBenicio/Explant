@@ -262,7 +262,7 @@ aws lambda create-function-url-config \
 
 ## Serviços assíncronos (docker compose)
 
-Stack local com o gateway, o broker RabbitMQ, o banco e o projector. Os workers de fontes climáticas ficam no profile `pendente`.
+Stack local com o gateway, o broker RabbitMQ, os bancos, o projector, o worker de clima (fonte Alerta Rio) e o `explant-climate-worker` (série climática diária). Só o worker de simulation e as fontes pendentes ficam no profile `pendente`.
 
 ### Pré-requisitos
 
@@ -289,13 +289,26 @@ Preencha no `.env`:
 docker compose up -d
 ```
 
-Sobe o nginx, o gateway, o broker, o banco e o projector.
+Sobe os 8 containers: nginx, gateway, broker, database, projector, weather-worker, weather-db e climate-worker.
 
-Para incluir os workers pendentes:
+Para incluir os pendentes:
 
 ```bash
 docker compose --profile pendente up -d
 ```
+
+### Série climática diária (`explant-climate-worker`)
+
+Consome o comando `climate.series.build` e responde `climate.series.ready` (um registro por dia, em ordem de data) ou `climate.series.failed`. Para cada dia usa as estações no raio (leitura em `leitura`) e, onde falta dado, a NASA POWER como reserva; a ET0 é a de Hargreaves, igual à da Lambda. Os valores da NASA ficam em cache por coordenada exata e dia: dado obtido até 90 dias após o dia é provisório e vale 24 h, e depois disso não expira.
+
+- Limites do comando: `1981-01-01 ≤ inicio`, `fim` anterior ao dia de hoje em Brasília, no máximo 400 dias.
+- Falha de negócio (`parametros_invalidos`, `clima_indisponivel` com `datas_ausentes`) é resultado `climate.series.failed`, sem retentativa. Payload fora do contrato vai à DLQ.
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `CLIMATE_RAIO_KM` | 30 | raio de busca de estações |
+| `CLIMATE_COBERTURA_MIN_HORAS` | 20 | horas mínimas de observação para a estação cobrir o dia |
+| `NASA_POWER_TIMEOUT_S` | 30 | timeout total da consulta à NASA POWER |
 
 ### Portas
 
@@ -303,7 +316,7 @@ docker compose --profile pendente up -d
 |---|---|---|
 | `EXPLANT_HTTP_PORT` (8080) | nginx (site e `/api/`) | todas as interfaces |
 | `EXPLANT_DB_PORT` (5432) | banco principal | `127.0.0.1` |
-| `WEATHER_DB_PORT` (5433) | banco de clima (profile `pendente`) | `127.0.0.1` |
+| `WEATHER_DB_PORT` (5433) | banco de clima | `127.0.0.1` |
 | `RABBITMQ_MANAGEMENT_PORT` (15672) | painel do RabbitMQ | `127.0.0.1` |
 
 ### Saúde
@@ -313,9 +326,87 @@ curl localhost:8080/api/health
 curl -XPOST localhost:8080/api/health/pipeline
 ```
 
+### Coleta de dados climáticos
+
+O `explant-weather-worker` coleta observações de estações e publica as leituras na mensageria; o projector grava em `leitura`. As 6 fontes abaixo estão implementadas:
+
+| Fonte | Acesso e credencial | Cadência padrão | Específico |
+|---|---|---|---|
+| Alerta Rio | XML público | `*/15 * * * *` | `ALERTARIO_URL` |
+| SIBH / SP Águas | API pública, não documentada (pode mudar sem aviso) | `10 * * * *` | `SIBH_SKIP_OWNERS` (padrão `CEMADEN,ANA,INMET`) evita duplicar outras fontes; nível em cm |
+| CEMADEN | PED: cadastro em https://sws.cemaden.gov.br/PED/; `CEMADEN_EMAIL` e `CEMADEN_PASSWORD` | `*/20 * * * *` | `CEMADEN_UFS` (vazio = todas as UFs) |
+| INMET | token solicitado ao INMET (`INMET_TOKEN`); parceria INMET/Alerta Rio ainda pendente (`INMET_ALERTARIO_*`, desligada) | `15 * * * *` | `INMET_ORCAMENTO_S=540`: ~600 estações a 1 req/s fecham o ciclo em 2 execuções |
+| ANA | telemetria pública; HidroWeb (`ANA_HIDROWEB_USER`/`_PASSWORD`) opcional | `5 * * * *` | `ANA_ORCAMENTO_S=540`, `ANA_JANELA_HORAS=24`; ~5,2 mil estações, varredura rotativa |
+| FUNCEME | API pública, não documentada | `20 * * * *` | `FUNCEME_ORCAMENTO_S=540`; `FUNCEME_SKIP_INSTITUICOES` ignora instituições repassadas (ex.: INMET, para não duplicar a fonte INMET) |
+
+Cada fonte tem três variáveis:
+
+- `<FONTE>_ENABLED`: `true` liga a coleta e `false` desliga.
+- `<FONTE>_CRON`: agenda da coleta, em formato cron.
+- `<FONTE>_RATE_POR_S`: limite de requisições por segundo para a fonte.
+
+Duas variáveis são opcionais; vazias ou ausentes, valem o padrão:
+
+- `<FONTE>_JANELA_HORAS`: quantas horas de observações cada coleta considera. Inteiro ≥ 1; padrão é o valor de `WEATHER_JANELA_HORAS` (6 no `.env.example`).
+- `<FONTE>_ORCAMENTO_S`: prazo, em segundos, para a coleta da fonte. Inteiro > 60, porque os 60 s finais são reservados para gravar o resultado; padrão sem prazo.
+
+Valor fora da regra (não numérico, abaixo do mínimo) faz o worker falhar na partida, nomeando só a variável.
+
+Depois de mudar o `.env`, recrie o worker: `docker compose up -d explant-weather-worker`.
+
+Credenciais ficam vazias no `.env.example`, para você preencher: `CEMADEN_EMAIL` e `CEMADEN_PASSWORD`, `INMET_TOKEN`, e `ANA_HIDROWEB_USER` e `ANA_HIDROWEB_PASSWORD` (opcionais). Fonte sem credencial fica em `sem_credencial`, sem coletar.
+
+**Circuit breaker:** depois de `WEATHER_CB_LIMITE` falhas seguidas (padrão 5), a fonte pausa por `WEATHER_CB_PAUSA_MIN` minutos (padrão 15). O estado fica em `clima.fonte_estado`, então sobrevive a reinícios.
+
+**Retenção:** `WEATHER_RETENCAO_DIAS` (padrão 730) define quantos dias de dados climáticos ficam no banco de clima. A rotina diária apaga as partições mais antigas.
+
+**Saúde das fontes:**
+
+```bash
+# última execução de cada fonte (banco principal, usuário e banco padrão)
+docker compose exec explant-database psql -U explant_admin -d explant \
+  -c "SELECT fonte, status, ultimo_sucesso FROM leitura.fonte_saude;"
+
+# falhas consecutivas e pausa do circuit breaker (banco de clima, usuário e banco padrão)
+docker compose exec explant-weather-db psql -U explant_weather -d explant_weather \
+  -c "SELECT fonte, falhas_consecutivas, pausa_ate FROM clima.fonte_estado;"
+```
+
+O projector precisa estar no ar para as mensagens saírem da outbox. Com ele parado, as leituras ficam acumuladas e chegam ao `leitura` quando ele voltar.
+
+### Consulta de dados climáticos
+
+A borda expõe cinco rotas `GET`, somente leitura, sobre a projeção `leitura` (o gateway lê o que o projector gravou). Todas passam pelo limite de 60 req/min por IP da borda (acima disso, 429).
+
+| Rota | Parâmetros | Resposta |
+|---|---|---|
+| `/api/sources` | nenhum | `itens`: `id`, `nome`, `habilitada`, `status`, `ultimo_sucesso` |
+| `/api/stations` | `fonte`, `uf` (opcionais); `limit` (1 a 500, padrão 100); `offset` (0 a 10.000.000) | `total` e `itens` (`fonte`, `codigo`, `nome`, `lat`, `lon`, `uf`, `ultima_hora`) |
+| `/api/stations/nearest` | `lat` (-90 a 90) e `lon` (-180 a 180) obrigatórios; `raio_km` (> 0 e até 200, padrão 30); `limit` (1 a 50, padrão 10) | `itens` como acima, mais `distancia_km`, do mais perto ao mais longe |
+| `/api/observations` | `fonte`, `estacao`, `inicio`, `fim` obrigatórios (ISO-8601 em UTC; `fim` > `inicio`, intervalo de até 31 dias) | `fonte`, `estacao` e `itens` por hora (chuva, temperatura, umidade, pressão, vento, radiação, nível, vazão, `qualidade`, `completa`) |
+| `/api/observations/latest` | `fonte`, `uf` (opcionais); `lat` e `lon` juntos, com `raio_km` opcional (exige `lat` e `lon`; padrão 30) | `itens` com a última observação de cada estação; o corte é de 500 estações, antes de buscar a observação |
+
+Toda resposta traz `atualizado_em` (última atualização de `leitura.fonte_saude`). Variável sem medida vem `null`. Para `+` no fuso, use `%2B` na URL.
+
+Erros, sempre em JSON `{"error": "..."}`:
+
+- `400`: parâmetro ausente ou fora da regra (a mensagem diz qual).
+- `404`: rota inexistente, ou estação sem cadastro e sem observação em `/api/observations`.
+- `503`: a consulta passou de 2 s (`statement_timeout`) e foi cancelada; tente de novo com filtro mais estreito.
+
+```bash
+curl -s "http://localhost:8080/api/sources"
+curl -s "http://localhost:8080/api/stations?uf=RJ&limit=5"
+curl -s "http://localhost:8080/api/stations/nearest?lat=-22.9&lon=-43.2&raio_km=20&limit=3"
+curl -s "http://localhost:8080/api/observations?fonte=alertario&estacao=1&inicio=2026-12-16T00:00:00Z&fim=2026-12-16T12:00:00Z"
+curl -s "http://localhost:8080/api/observations/latest?fonte=alertario&uf=RJ"
+```
+
+A documentação interativa (`/api/docs` e `/api/openapi.json`) fica desligada por padrão; `EXPLANT_API_DOCS=true` no `.env` a liga (recrie o gateway: `docker compose up -d explant-gateway-api`).
+
 ### Testes
 
-Os testes rodam em container de teste (Python 3.12), na rede do compose, sem instalar nada no host. A imagem de teste leva a tag `:teste` (a de execução leva `:runtime`). Três suítes: biblioteca `explant-shared` (a imagem de qualquer serviço a carrega em `/srv/explant-shared/tests`), `explant-gateway-api` e `explant-projector-worker`.
+Os testes rodam em container de teste (Python 3.12), na rede do compose, sem instalar nada no host. A imagem de teste leva a tag `:teste` (a de execução leva `:runtime`). Suítes: biblioteca `explant-shared` (a imagem de qualquer serviço a carrega em `/srv/explant-shared/tests`), `explant-gateway-api`, `explant-projector-worker` e `explant-climate-worker`.
 
 **Unitários** (não precisam do stack):
 
@@ -355,6 +446,22 @@ $R explant-gateway-api pytest -p no:cacheprovider -m integracao                 
 unset EXPLANT_BUILD_TARGET
 docker compose up -d --build explant-projector-worker
 ```
+
+**Climate-worker** (suíte `explant-climate-worker`): a integração usa `TESTE_PG_CLIMATE_DSN` (papel `explant_climate`), `TESTE_PG_PROJECTOR_DSN` e `TESTE_AMQP_URL`. O `test_fluxo.py` disputa a fila `climate.commands` com o worker real: pare-o antes e religue depois.
+
+```bash
+docker compose stop explant-climate-worker
+$R explant-climate-worker pytest -p no:cacheprovider -m integracao   # com o $R e as variáveis TESTE_* acima, mais TESTE_PG_CLIMATE_DSN
+docker compose up -d --build --no-deps explant-climate-worker
+```
+
+Equivalência com a Lambda (carrega `proj-lambda/lambda_function.py` por volume, com stubs de `requests`, `pandas` e `aquacrop`; sem `LAMBDA_DIR` o teste pula):
+
+```bash
+EXPLANT_BUILD_TARGET=teste docker compose run --rm --no-deps --user "$(id -u):$(id -g)" -v "$PWD/proj-lambda:/lambda:ro" -e LAMBDA_DIR=/lambda explant-climate-worker pytest -p no:cacheprovider tests/test_equivalencia_lambda.py
+```
+
+A imagem `:teste` copia `tests/` no build: teste novo exige `--build` ou volume.
 
 **Resiliência do broker** (para o RabbitMQ no meio do teste da outbox e religa; precisa do stack de pé e do host, porque o container de teste não alcança o socket do Docker):
 

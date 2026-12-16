@@ -62,7 +62,7 @@ entrega: <o que devolver>
 
 - **Fluxo — OpenSpec (gerado pelo CLI, não editar):** `openspec`, `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`
 - **Lentes — método BMAD, sem fatos do projeto:** `bmad-research`, `bmad-elicitation`, `bmad-product-brief`, `bmad-initiative-breakdown`, `bmad-ux-design`, `bmad-architecture`, `bmad-readiness-check`, `bmad-tea-test-design`, `bmad-tea-automate`, `bmad-tea-test-review`, `bmad-tea-nfr`, `bmad-tea-trace`, `bmad-review-edge-case-hunter`, `bmad-review-adversarial`, `bmad-knowledge-curation`
-- **Conhecimento — fatos do Explant, ≤ 40 linhas:** `kb-product`, `kb-architecture`, `kb-python-lambda`, `kb-frontend-js`, `kb-api-contract`, `kb-region-catalog`, `kb-nasa-power`, `kb-aquacrop`, `kb-scoring`, `kb-farm-game`, `kb-deploy`, `kb-testing`, `kb-security`, `kb-messaging`, `kb-services`
+- **Conhecimento — fatos do Explant, ≤ 40 linhas:** `kb-product`, `kb-architecture`, `kb-python-lambda`, `kb-frontend-js`, `kb-api-contract`, `kb-region-catalog`, `kb-nasa-power`, `kb-aquacrop`, `kb-scoring`, `kb-farm-game`, `kb-deploy`, `kb-testing`, `kb-security`, `kb-messaging`, `kb-services`, `kb-weather-sources`
 
 Do BMAD **não** entram PRD em documento, epics/stories, sprint planning, dev-story nem correct-course: o OpenSpec cobre esses passos (proposal+specs, tasks, apply, update-change).
 
@@ -87,6 +87,9 @@ Do BMAD **não** entram PRD em documento, epics/stories, sprint planning, dev-st
 | messaging-backbone | `kb-messaging` |
 | read-projection | `kb-messaging`, `kb-services` |
 | api-gateway | `kb-services`, `kb-security` |
+| weather-ingestion | `kb-weather-sources`, `kb-messaging`, `kb-services` |
+| weather-query | `kb-services`, `kb-security` |
+| climate-series | `kb-nasa-power`, `kb-messaging`, `kb-services` |
 
 Acréscimos: área `[backend]` → `+kb-python-lambda` (em `services/`: `+kb-services`); área `[frontend]` → `+kb-frontend-js`; entrada externa, CORS ou deploy → `+kb-security`; tarefa de teste → `+kb-testing`; decisão que cruza camadas → `+kb-architecture`; decisão de produto → `+kb-product`.
 

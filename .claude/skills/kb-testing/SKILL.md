@@ -9,7 +9,8 @@ Fontes: `openspec/config.yaml` (convenções), `explant-web/test-api.html`, `pro
 
 ## Estado atual
 - `proj-lambda/` e `explant-web/`: sem suíte automatizada (convenção no `config.yaml`); sem CI.
-- `services/`: pytest em container (unitário + marcador `integracao`); variáveis `TESTE_AMQP_URL`, `TESTE_PG_DSN`, `TESTE_PG_<PAPEL>_DSN`; chaves com prefixo `teste.`; parar o projector na integração. Detalhes: `kb-services`.
+- `services/`: pytest em container (unitário + marcador `integracao`); variáveis `TESTE_AMQP_URL`, `TESTE_PG_DSN`, `TESTE_PG_<PAPEL>_DSN`; chaves com prefixo `teste.`; parar o projector na integração. Detalhes: `kb-services`. Weather: `respx` fixado; ver `kb-weather-sources`.
+- Lambda em teste de worker: `LAMBDA_DIR` + volume ro carrega `lambda_function.py` com stubs de `requests`/`pandas`/`aquacrop` (prova parse e ET0, não o pandas real); sem `LAMBDA_DIR` pula. Imagem `:teste` copia `tests/` no build: use `--build` ou volume.
 - Ferramenta manual: `explant-web/test-api.html`, além de `curl` na Function URL ou no emulador local. Executar a Lambda sem Docker: `kb-python-lambda`.
 
 ## Ferramentas propostas (Hipótese — confirmar com o usuário antes de adicionar)

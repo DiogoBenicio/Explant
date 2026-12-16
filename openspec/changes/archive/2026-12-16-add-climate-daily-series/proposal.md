@@ -7,10 +7,12 @@ O AquaCrop precisa de uma série **diária** (Tmax, Tmin, chuva e ET0) por ponto
 ## What Changes
 
 **Must**
-- `explant-climate-worker` sai do profile `pendente`.
+- `explant-climate-worker` sai do profile `pendente`, sem acesso ao `explant-weather-db`.
+- Contratos `climate.series.build`, `climate.series.ready` e `climate.series.failed` (v1) no catálogo `explant_shared.contratos`.
 - Comando `climate.series.build` (ponto e intervalo) → evento `climate.series.ready` com um registro por dia, ou `climate.series.failed` com motivo.
 - Fusão por dia e por variável: média das estações num raio (`CLIMATE_RAIO_KM`, padrão 30) com cobertura mínima de horas (`CLIMATE_COBERTURA_MIN_HORAS`, padrão 20 de 24); senão, NASA POWER. A origem fica registrada por variável e por dia.
 - ET0 pela mesma fórmula de Hargreaves da spec `climate-data`, para que o resultado seja comparável ao da Lambda.
+- Falha da NASA POWER vira `climate.series.failed`, sem retentativa do broker, para caber no timeout da saga da change 6.
 
 **Should**
 - Cache das respostas da NASA POWER no schema `climate`, evitando consultas repetidas.
@@ -31,14 +33,16 @@ Nenhuma.
 
 ## Impact
 
-- Novo: `services/explant-climate-worker/` e schema `climate` (cache, outbox, inbox) no `explant-database`. Lê `leitura.observacao_horaria` e `leitura.estacao` com o papel `explant_climate`.
-- Depende de `add-weather-ingestion-alerta-rio`; a qualidade cresce com cada fonte arquivada (4a–4e).
+- Novo: `services/explant-climate-worker/` e migração Alembic própria no schema `climate`, que já existe no init do `explant-database` (outbox, inbox, `nasa_cache`). Lê `leitura.observacao_horaria` e `leitura.estacao` com o papel `explant_climate`.
+- Muda: `services/explant-shared/explant_shared/contratos.py` (tipos `climate.series.*`); bloco `explant-climate-worker` do `docker-compose.yml` (sai do profile e perde `WEATHER_DATABASE_DSN` e a dependência do weather-db).
+- Depende de `add-weather-ingestion-alerta-rio` (tabelas de `leitura`) e de `add-weather-query-api` (índice `estacao (lat, lon)` e `explant_shared/geo.py`). A qualidade cresce com cada fonte arquivada (4a–4e).
 
 ## Fora de escopo
 
 - Interpolação ponderada (IDW/krigagem) e correção de viés entre estação e grade.
 - ET0 Penman-Monteith (exigiria radiação, vento e umidade em todas as estações).
 - Previsão do tempo.
+- Assinante de `climate.series.*` (vem na change 6).
 
 ## Métrica de sucesso
 
