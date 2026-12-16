@@ -1,0 +1,145 @@
+[
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 11:10:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 11:20:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 11:30:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 11:40:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 11:50:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 10,
+  "valor": "0.4",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 60,
+  "valor": "27.5",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 90,
+  "valor": "80",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330045",
+  "nome": "Rio Centro",
+  "cidade": "Rio de Janeiro",
+  "uf": "RJ",
+  "latitude": "-22.98",
+  "longitude": "-43.41",
+  "id_sensor": 240,
+  "valor": "1.2",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330455",
+  "nome": "Sem posicao",
+  "cidade": "Niteroi",
+  "uf": "RJ",
+  "latitude": "0",
+  "longitude": "0",
+  "id_sensor": 10,
+  "valor": "1.0",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330999",
+  "nome": "Valor ruim",
+  "cidade": "Niteroi",
+  "uf": "RJ",
+  "latitude": "-22.9",
+  "longitude": "-43.1",
+  "id_sensor": 10,
+  "valor": "x",
+  "datahora": "2026-10-21 12:00:00"
+ },
+ {
+  "codestacao": "330998",
+  "nome": "Data ruim",
+  "cidade": "Niteroi",
+  "uf": "RJ",
+  "latitude": "-22.9",
+  "longitude": "-43.1",
+  "id_sensor": 10,
+  "valor": "1",
+  "datahora": "lixo"
+ }
+]

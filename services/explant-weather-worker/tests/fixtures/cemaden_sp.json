@@ -1,0 +1,13 @@
+[
+ {
+  "codestacao": "355030",
+  "nome": "Sao Paulo Centro",
+  "cidade": "Sao Paulo",
+  "uf": "SP",
+  "latitude": "-23.55",
+  "longitude": "-46.63",
+  "id_sensor": 10,
+  "valor": "0.2",
+  "datahora": "2026-10-21 12:00:00"
+ }
+]

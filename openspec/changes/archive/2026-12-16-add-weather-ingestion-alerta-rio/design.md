@@ -27,13 +27,19 @@ O núcleo cuida do resto, em ordem: normalização (sentinelas, unidades, UTC), 
 - Um `httpx.AsyncClient` por host, com `aiolimiter` (token bucket em `<FONTE>_RATE_POR_S`).
 - `tenacity` para retentativas: 3 tentativas, exponencial com jitter, só em 5xx, 429, timeout e erro de rede.
 - O `Retry-After` vira um bloqueio do host até o instante indicado.
-- Timeout de 60 s por requisição.
+- Timeout de 60 s por fase e prazo total de 90 s por requisição (`asyncio.wait_for`; estouro é falha transitória).
+- Corpo limitado a 5 MB (`MAX_BYTES`), lido em streaming: acima disso é `ErroFonte`, sem retentativa.
+- Retentativa só em 429, 500, 502, 503 e 504; `Retry-After` não finito é ignorado.
+- Limitador e bloqueio por `Retry-After` ficam num registro por host (netloc) compartilhado entre clientes: duas fontes no mesmo host não somam taxas, e vale a menor `<FONTE>_RATE_POR_S` entre elas.
 - Cada requisição registra host, status e duração em log, o que permite verificar a taxa (cenário "Taxa respeitada").
 
 ### D3. Agendamento e estado
 - APScheduler (AsyncIO) com um job por fonte (`<FONTE>_CRON`), `max_instances=1` e `coalesce=True`: se uma execução atrasar, não se acumulam execuções.
 - O estado da fonte (falhas consecutivas, pausa até, cursor, último sucesso) fica em `clima.fonte_estado`, e por isso sobrevive a reinícios.
 - Falha consecutiva = execução que termina em erro depois das retentativas do D2. Uma requisição que falha e é recuperada por retentativa não conta; a contagem zera na primeira execução sem erro.
+- Limites inválidos: `WEATHER_CB_LIMITE`, `WEATHER_CB_PAUSA_MIN` e `WEATHER_JANELA_HORAS` precisam ser inteiros >= 1; `0` ou negativo falha na partida (nunca vira o padrão em silêncio). Variável vazia usa o padrão.
+- Reaper na partida: toda `coleta_execucao` ainda `em_andamento` pertence a um processo que morreu; é fechada como `erro` ("interrompida") e cada uma conta como falha no circuit breaker, de modo que um crash loop acaba pausando a fonte.
+- Trava de partida: a coleta imediata da partida não roda se a última execução da fonte começou há menos de 5 min (evita rajada de requisições em crash loop). As execuções do cron não têm a trava.
 
 ### D4. Esquema do explant-weather-db (schema `clima`, Alembic)
 | Tabela | Conteúdo |
@@ -41,12 +47,14 @@ O núcleo cuida do resto, em ordem: normalização (sentinelas, unidades, UTC), 
 | `fonte` | catálogo de fontes |
 | `estacao` | PK (fonte, codigo), nome, lat, lon, tipo, municipio, uf, metadados jsonb, atualizado_em |
 | `observacao` | PK (fonte, codigo, hora_utc), variáveis do modelo canônico, qualidade, completa, recebido_em, hash; **particionada por mês**, com partições criadas 2 meses à frente por um job diário |
-| `leitura_bruta_aux` | leituras sub-horárias da janela corrente, usadas na agregação, descartadas após 48 h |
+| `leitura_bruta_aux` | leituras brutas da janela, base da agregação de cada hora (D6); única por (fonte, codigo, instante, chave de leitura), onde a chave distingue acumulado móvel de leitura instantânea e as variáveis que ela traz; descartada após 48 h (ou janela + 1 h, se maior) |
 | `coleta_execucao` | uma linha por execução de coleta |
 | `fonte_estado` | estado persistente de cada fonte (D3) |
 | `outbox` | mensagens pendentes de publicação |
 
-Retenção: `DROP` das partições mais antigas que `WEATHER_RETENCAO_DIAS`; a mesma rotina apaga `leitura_bruta_aux` com mais de 48 h e `coleta_execucao` com mais de `WEATHER_RETENCAO_DIAS`.
+Retenção: é por partição mensal. A rotina diária faz `DROP` da partição cujo mês inteiro terminou há mais de `WEATHER_RETENCAO_DIAS`; por isso um dado pode ficar guardado de `WEATHER_RETENCAO_DIAS` até cerca de 30 dias a mais. A mesma rotina apaga `leitura_bruta_aux` com mais de 48 h e `coleta_execucao` com mais de `WEATHER_RETENCAO_DIAS`.
+
+Janela no núcleo: antes de gravar, o núcleo descarta (com log da contagem) as leituras cujo fim está fora de [agora − `WEATHER_JANELA_HORAS`, agora + 10 min]. Dado velho ou do futuro vindo da origem nunca cria partição nem reescreve hora fora da janela.
 
 ### D5. Upsert com detecção de mudança
 `INSERT ... ON CONFLICT (fonte, codigo, hora_utc) DO UPDATE ... WHERE observacao.hash <> EXCLUDED.hash RETURNING *`. Só as linhas retornadas vão para a outbox, na mesma transação, agrupadas em lotes de até `WEATHER_LOTE_EVENTO` (500). Isso garante "Nada mudou" sem nenhuma comparação na aplicação.
@@ -54,6 +62,8 @@ Retenção: `DROP` das partições mais antigas que `WEATHER_RETENCAO_DIAS`; a m
 - Os eventos `weather.station.discovered` entram na outbox antes das observações, na mesma transação (cenário "Estação nova").
 
 ### D6. Agregação horária
+- A observação de cada hora afetada por uma coleta é recalculada sobre TODAS as leituras brutas daquela hora em `leitura_bruta_aux` (as da coleta atual, já gravadas, e as das coletas anteriores), na mesma transação do upsert. Assim um snapshot novo com variável ausente (`None`) não apaga o valor da hora, e a repetição do mesmo snapshot (mesma chave de leitura) não conta duas vezes. Leitura reenviada com a mesma chave e outro valor corrige a anterior.
+- Toda execução também recalcula as horas da fonte com `completa = false` cujo fim já passou (`hora + 1 h <= agora`) e que ainda estão dentro do alcance das brutas guardadas. Assim a hora fecha (`completa: true`, republicada pelo hash) mesmo quando a estação já não envia leitura nessa hora.
 - Chuva e radiação: soma das leituras da hora.
 - Temperatura, umidade, pressão e vento: média.
 - Direção do vento: média vetorial.
@@ -89,9 +99,10 @@ Os três `weather.*` do catálogo (D4 do backbone) ganham modelos pydantic em `s
 | type | Payload |
 |---|---|
 | `weather.station.discovered` | `{fonte, codigo, nome, lat, lon, tipo, municipio, uf, metadados}` |
-| `weather.observation.collected` | `{fonte, observacoes: [{codigo, hora_utc, <variáveis canônicas>, qualidade, completa}]}`, com no máximo `WEATHER_LOTE_EVENTO` observações |
+| `weather.observation.collected` | `{fonte, observacoes: [{codigo, hora_utc, <variáveis canônicas>, qualidade, completa}]}`, com no máximo `LOTE_MAXIMO` (500) observações |
 | `weather.source.health` | `{fonte, nome, habilitada, status, ultimo_sucesso, execucao: {inicio, fim, requisicoes, gravadas, erros}}` |
 
+- `LOTE_MAXIMO = 500` é fixo no contrato (não vem do ambiente); o produtor usa `lote_evento()` = `min(WEATHER_LOTE_EVENTO, LOTE_MAXIMO)`, então a variável só reduz o lote.
 - Variáveis canônicas e unidades: as da spec (`chuva_mm`, `temperatura_c`, …); ausente é `null`. `hora_utc` é o início da hora, em ISO 8601 com `Z`.
 - Fonte desabilitada publica `weather.source.health` com `habilitada: false` na partida do worker, status `desabilitada` e sem execução (`execucao: null`), para que a saúde fique visível na leitura.
 - Mudança incompatível cria `version` 2 (regra do backbone).

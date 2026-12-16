@@ -30,8 +30,8 @@ Nenhuma.
 
 ## Impact
 
-- Novo adaptador em `services/explant-weather-worker/` e fixture XML. Variáveis já presentes no `.env.example` (`ANA_*`).
-- Depende de `add-weather-ingestion-alerta-rio`. Pode correr em paralelo às outras fontes.
+- Novo adaptador `services/explant-weather-worker/app/fontes/ana.py` e fixtures XML. Variáveis já presentes no `.env.example` (`ANA_*`); a change acrescenta `ANA_ENABLED`, `ANA_CRON`, `ANA_RATE_POR_S`, `ANA_ORCAMENTO_S` e `ANA_JANELA_HORAS` sob a âncora `# --- ANA` do compose. `ANA_HIDROWEB_*` não entra no compose nem nas credenciais da fonte (a ANA é pública; o HidroWeb é só Could).
+- Depende de `extend-weather-core-sources` (contexto com cursor, prazo e degradação, janela e orçamento por fonte, erro por item, teto por fonte), que depende de `add-weather-ingestion-alerta-rio` arquivada. Fase 1 em paralelo às outras fontes.
 
 ## Fora de escopo
 

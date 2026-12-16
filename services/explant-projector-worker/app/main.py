@@ -16,7 +16,7 @@ from explant_shared.logs import configurar_logs
 from explant_shared.topologia import EXCHANGE_EVENTS, Fila, canal_padrao
 
 from .migracao import migrar
-from .projecao import projetar_ping
+from .projecao import projetar_estacao, projetar_observacoes, projetar_ping, projetar_saude
 
 HEARTBEAT = pathlib.Path("/tmp/heartbeat")
 FILA = "projector.events"
@@ -82,11 +82,19 @@ async def rodar(dsn: str, broker_url: str, heartbeat: pathlib.Path = HEARTBEAT) 
         await migrar(engine)
         log.info("migracao_ok")
         sm = async_sessionmaker(engine, expire_on_commit=False)
-        fila = Fila(FILA, "events", ("pipeline.#",))
+        fila = Fila(FILA, "events", ("pipeline.#", "weather.#"))
+
+        handlers = {
+            "pipeline.ping": projetar_ping,
+            "weather.station.discovered": projetar_estacao,
+            "weather.observation.collected": projetar_observacoes,
+            "weather.source.health": projetar_saude,
+        }
 
         async def handler(sessao, env, payload):
-            if env.type == "pipeline.ping":
-                await projetar_ping(sessao, env, payload)
+            projetar = handlers.get(env.type)
+            if projetar:
+                await projetar(sessao, env, payload)
 
         await iniciar(broker, Consumidor(broker, sm, "projector", fila, handler))
         tarefas.append(asyncio.create_task(executar_diario(sm, "projector", outbox=False, inbox=True)))

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="http://MRCS/">
+  <xs:schema id="Estacoes" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xs:element name="Estacoes" msdata:IsDataSet="true" msdata:UseCurrentLocale="true">
+      <xs:complexType>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element name="Table">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="NomeEstacao" type="xs:string" minOccurs="0" />
+                <xs:element name="CodEstacao" type="xs:string" minOccurs="0" />
+                <xs:element name="Bacia" type="xs:string" minOccurs="0" />
+                <xs:element name="SubBacia" type="xs:decimal" minOccurs="0" />
+                <xs:element name="Operadora" type="xs:string" minOccurs="0" />
+                <xs:element name="Responsavel" type="xs:string" minOccurs="0" />
+                <xs:element name="Municipio-UF" type="xs:string" minOccurs="0" />
+                <xs:element name="Latitude" type="xs:decimal" minOccurs="0" />
+                <xs:element name="Longitude" type="xs:decimal" minOccurs="0" />
+                <xs:element name="Altitude" type="xs:decimal" minOccurs="0" />
+                <xs:element name="CodRio" type="xs:decimal" minOccurs="0" />
+                <xs:element name="NomeRio" type="xs:string" minOccurs="0" />
+                <xs:element name="Origem" type="xs:string" minOccurs="0" />
+                <xs:element name="StatusEstacao" type="xs:string" minOccurs="0" />
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
+  <diffgr:diffgram xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:diffgr="urn:schemas-microsoft-com:xml-diffgram-v1">
+    <Estacoes xmlns="">
+            <Table diffgr:id="Table1" msdata:rowOrder="0">
+        <NomeEstacao>CURUÇÁ</NomeEstacao>
+        <CodEstacao>00047008</CodEstacao>
+        <Bacia>3</Bacia>
+        <SubBacia>32</SubBacia>
+        <Operadora>00403 - SEMAS-PA - Secretaria do Meio Ambiente e Sustentabilidad...</Operadora>
+        <Responsavel>00403 - SEMAS-PA - Secretaria do Meio Ambiente e Sustentabilidad...</Responsavel>
+        <Municipio-UF>CURUÇA-PA</Municipio-UF>
+        <Latitude>-0.72310</Latitude>
+        <Longitude>-47.85470</Longitude>
+        <Altitude>22.00</Altitude>
+        <CodRio>0</CodRio>
+        <NomeRio />
+        <Origem>RHN</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table3" msdata:rowOrder="2">
+        <NomeEstacao>GARGANTA</NomeEstacao>
+        <CodEstacao>00057001</CodEstacao>
+        <Bacia>1</Bacia>
+        <SubBacia>16</SubBacia>
+        <Operadora>00082 - SGB-CPRM - Serviço Geológico do Brasil</Operadora>
+        <Responsavel>00001 - ANA - Agência Nacional de Águas </Responsavel>
+        <Municipio-UF>ORIXIMINÁ-PA</Municipio-UF>
+        <Latitude>-0.99780</Latitude>
+        <Longitude>-57.04310</Longitude>
+        <Altitude>0.00</Altitude>
+        <CodRio>16700000</CodRio>
+        <NomeRio>RIO TROMBETAS</NomeRio>
+        <Origem>Açudes Semiárido</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table2597" msdata:rowOrder="2596">
+        <NomeEstacao>BARRA DO SALINAS</NomeEstacao>
+        <CodEstacao>54195000</CodEstacao>
+        <Bacia>5</Bacia>
+        <SubBacia>54</SubBacia>
+        <Operadora>00082 - SGB-CPRM - Serviço Geológico do Brasil</Operadora>
+        <Responsavel>00001 - ANA - Agência Nacional de Águas </Responsavel>
+        <Municipio-UF>VIRGEM DA LAPA-MG</Municipio-UF>
+        <Latitude>-16.61750</Latitude>
+        <Longitude>-42.30970</Longitude>
+        <Altitude>350.00</Altitude>
+        <CodRio>54001000</CodRio>
+        <NomeRio>RIO JEQUITINHONHA</NomeRio>
+        <Origem>Açudes Semiárido</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table2598" msdata:rowOrder="2597">
+        <NomeEstacao>BARRA DO SALINAS</NomeEstacao>
+        <CodEstacao>54195000</CodEstacao>
+        <Bacia>5</Bacia>
+        <SubBacia>54</SubBacia>
+        <Operadora>00082 - SGB-CPRM - Serviço Geológico do Brasil</Operadora>
+        <Responsavel>00001 - ANA - Agência Nacional de Águas </Responsavel>
+        <Municipio-UF>VIRGEM DA LAPA-MG</Municipio-UF>
+        <Latitude>-16.61750</Latitude>
+        <Longitude>-42.30970</Longitude>
+        <Altitude>350.00</Altitude>
+        <CodRio>54001000</CodRio>
+        <NomeRio>RIO JEQUITINHONHA</NomeRio>
+        <Origem>CotaOnline</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table4031" msdata:rowOrder="4030">
+        <NomeEstacao>UHE CANOAS II GRANJA GAROTA</NomeEstacao>
+        <CodEstacao>64362001</CodEstacao>
+        <Bacia>6</Bacia>
+        <SubBacia>64</SubBacia>
+        <Operadora>00800 - CONS.CANOAS - Consórcio UHE Canoas</Operadora>
+        <Responsavel>00800 - CONS.CANOAS - Consórcio UHE Canoas</Responsavel>
+        <Municipio-UF>SANTO ANTÔNIO DA PLATINA-PR</Municipio-UF>
+        <Latitude>-23.34310</Latitude>
+        <Longitude>-50.16280</Longitude>
+        <Altitude>438.00</Altitude>
+        <CodRio>64100000</CodRio>
+        <NomeRio>RIO PARANAPANEMA</NomeRio>
+        <Origem>Setor Elétrico</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table4234" msdata:rowOrder="4233">
+        <NomeEstacao>FAZENDA MELLO</NomeEstacao>
+        <CodEstacao>65155500</CodEstacao>
+        <Bacia>6</Bacia>
+        <SubBacia>65</SubBacia>
+        <Operadora>00414 - RIGESA - Rigesa - Celulose, Papel e Embalagens Ltda.</Operadora>
+        <Responsavel>00414 - RIGESA - Rigesa - Celulose, Papel e Embalagens Ltda.</Responsavel>
+        <Municipio-UF>ANTÔNIO OLINTO-PR</Municipio-UF>
+        <Latitude>-25.98670</Latitude>
+        <Longitude>-50.09280</Longitude>
+        <Altitude>840.00</Altitude>
+        <CodRio>65140450</CodRio>
+        <NomeRio>CÓRREGO DO MELLO</NomeRio>
+        <Origem>RHN</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table5006" msdata:rowOrder="5005">
+        <NomeEstacao>CÓRREGO COMPRIDO</NomeEstacao>
+        <CodEstacao>81335000</CodEstacao>
+        <Bacia>8</Bacia>
+        <SubBacia>81</SubBacia>
+        <Operadora>00052 - IAT-PR - Instituto Água e Terra do Paraná</Operadora>
+        <Responsavel>00001 - ANA - Agência Nacional de Águas </Responsavel>
+        <Municipio-UF>BARRA DO TURVO-SP</Municipio-UF>
+        <Latitude>-24.75860</Latitude>
+        <Longitude>-48.50860</Longitude>
+        <Altitude>160.00</Altitude>
+        <CodRio>81400000</CodRio>
+        <NomeRio>RIO PARDO</NomeRio>
+        <Origem>RHN</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table5007" msdata:rowOrder="5006">
+        <NomeEstacao>CÓRREGO COMPRIDO</NomeEstacao>
+        <CodEstacao>81335000</CodEstacao>
+        <Bacia>8</Bacia>
+        <SubBacia>81</SubBacia>
+        <Operadora>00052 - IAT-PR - Instituto Água e Terra do Paraná</Operadora>
+        <Responsavel>00001 - ANA - Agência Nacional de Águas </Responsavel>
+        <Municipio-UF>BARRA DO TURVO-SP</Municipio-UF>
+        <Latitude>-24.75860</Latitude>
+        <Longitude>-48.50860</Longitude>
+        <Altitude>160.00</Altitude>
+        <CodRio>81400000</CodRio>
+        <NomeRio>RIO PARDO</NomeRio>
+        <Origem>Açudes Semiárido</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+    </Estacoes>
+  </diffgr:diffgram>
+</DataSet>

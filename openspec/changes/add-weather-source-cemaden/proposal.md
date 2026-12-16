@@ -12,7 +12,7 @@ O CEMADEN tem a maior rede de pluviômetros automáticos do país (cerca de 2.70
 - Credencial ausente → fonte `sem_credencial`, sem requisições (requisito geral da change 2).
 
 **Should**
-- Um só pedido de token por vez, mesmo com coletas concorrentes.
+- Um só pedido de token por vez (lock na memória do processo; com `max_instances=1` não há coletas concorrentes da mesma fonte, mas o lock é barato).
 
 **Could**
 - Nada.
@@ -30,8 +30,9 @@ Nenhuma.
 
 ## Impact
 
-- Novo adaptador em `services/explant-weather-worker/`. Variáveis já no `.env.example` (`CEMADEN_*`); **o usuário precisa preencher e-mail e senha do cadastro na PED**.
-- Depende de `add-weather-ingestion-alerta-rio`.
+- Novo adaptador `services/explant-weather-worker/app/fontes/cemaden.py`. Variáveis já no `.env.example` (`CEMADEN_*`); a change acrescenta `CEMADEN_ENABLED`, `CEMADEN_CRON`, `CEMADEN_RATE_POR_S`, `CEMADEN_UFS`, `CEMADEN_EMAIL` e `CEMADEN_PASSWORD` sob a âncora `# --- CEMADEN` do compose. **O usuário precisa preencher e-mail e senha do cadastro na PED**.
+- Depende de `extend-weather-core-sources` (POST e cabeçalhos, memória por processo), que depende de `add-weather-ingestion-alerta-rio` arquivada. Fase 1 em paralelo às outras fontes.
+- Sem filtro de log novo nem mudança em `explant-shared`: o cliente HTTP do núcleo já não registra URL, query, cabeçalhos nem corpo.
 
 ## Fora de escopo
 

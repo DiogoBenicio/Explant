@@ -13,6 +13,10 @@ Cada observação SHALL ser identificada por fonte, código da estação e hora 
 - **WHEN** uma estação informa 0,5 mm em cada uma das 4 leituras de 15 min de uma hora
 - **THEN** a observação daquela hora tem `chuva_mm` 2,0
 
+#### Scenario: Variável ausente no snapshot não apaga a hora
+- **WHEN** uma estação tinha temperatura e pressão numa hora e o snapshot seguinte da mesma hora traz só a temperatura
+- **THEN** a pressão da hora é mantida e a temperatura passa a ser a média das leituras da hora
+
 #### Scenario: Código sentinela da origem
 - **WHEN** a origem informa -999 ou 9999 para uma variável
 - **THEN** a variável fica nula, e não com o valor sentinela
@@ -72,7 +76,7 @@ Após `WEATHER_CB_LIMITE` falhas consecutivas (padrão 5), a fonte SHALL pausar 
 - **THEN** a fonte pausa por 15 min, a saúde fica `degradada` e a coleta é retomada depois
 
 ### Requirement: Janela sobreposta e idempotência
-Cada coleta SHALL reler as últimas `WEATHER_JANELA_HORAS` horas (padrão 6) e gravar por upsert em (fonte, estação, hora). Repetir uma coleta não duplica linhas; dado atrasado preenche a hora que faltava.
+Cada coleta SHALL reler as últimas `WEATHER_JANELA_HORAS` horas (padrão 6), descartar leituras com fim fora de [agora − janela, agora + 10 min] e gravar por upsert em (fonte, estação, hora). Repetir uma coleta não duplica linhas; dado atrasado preenche a hora que faltava.
 
 #### Scenario: Coleta repetida
 - **WHEN** a mesma coleta roda duas vezes seguidas
@@ -81,6 +85,10 @@ Cada coleta SHALL reler as últimas `WEATHER_JANELA_HORAS` horas (padrão 6) e g
 #### Scenario: Dado atrasado
 - **WHEN** a origem publica com 2 h de atraso a chuva de uma hora que estava sem dado
 - **THEN** a próxima coleta preenche aquela hora
+
+#### Scenario: Dado fora da janela
+- **WHEN** a origem informa uma leitura de meses atrás ou com fim mais de 10 min no futuro
+- **THEN** a leitura é descartada e nenhuma partição é criada por causa dela
 
 ### Requirement: Publicação de observações
 Observações novas ou alteradas SHALL ser publicadas em `weather.observation.collected`, em lotes de até `WEATHER_LOTE_EVENTO` (padrão 500). Observações inalteradas não são republicadas.
@@ -104,11 +112,11 @@ Cada execução de coleta SHALL registrar início, fim, requisições, observaç
 - **THEN** a saúde da fonte é `ok` com o último sucesso atualizado
 
 ### Requirement: Retenção
-O banco do clima SHALL manter as observações horárias por `WEATHER_RETENCAO_DIAS` dias (padrão 730) e descartar o que for mais antigo.
+O banco do clima SHALL manter as observações horárias por `WEATHER_RETENCAO_DIAS` dias (padrão 730) e descartar o que for mais antigo, por partição mensal: o mês só é descartado quando termina há mais de `WEATHER_RETENCAO_DIAS` dias, então um dado pode ficar até cerca de 30 dias além do prazo.
 
 #### Scenario: Dado vencido
-- **WHEN** existem observações com mais de 730 dias
-- **THEN** a rotina de retenção as remove sem afetar as mais recentes
+- **WHEN** existem observações de um mês que terminou há mais de 730 dias
+- **THEN** a rotina de retenção remove essa partição sem afetar as mais recentes
 
 ### Requirement: Fonte Alerta Rio
 O worker SHALL coletar as estações pluviométricas e meteorológicas do Alerta Rio (XML público, hora local UTC−3) na cadência padrão de 15 min. A chuva vem do acumulado móvel de 60 min (`h01`) e o instante do fim da leitura (`hora`); a leitura com fim t vai para a hora UTC floor(t − 1 s). Das estações meteorológicas entram temperatura, umidade e pressão. Os demais acumulados do XML são ignorados.

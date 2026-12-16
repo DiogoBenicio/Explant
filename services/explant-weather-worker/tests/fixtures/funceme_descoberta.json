@@ -1,0 +1,753 @@
+{
+ "1:2": {
+  "data": {
+   "total": 3,
+   "list": [
+    {
+     "codigo": 12,
+     "nome": "Fortaleza - Itaperi",
+     "codigo_origem": "32321",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.557368,
+       -3.795127,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Fortaleza",
+     "uf": "CE",
+     "sensor": 2,
+     "valor": "29.4175000000000000",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 46,
+     "nome": "Camocim",
+     "codigo_origem": "B85298F2",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -41.021388888889,
+       -3.0019444444444,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Camocim",
+     "uf": "CE",
+     "sensor": 2,
+     "valor": "29.0581818181818182",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 38024,
+     "nome": "Marco",
+     "codigo_origem": "B850EB96",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -40.086918048485494,
+       -3.1208798555603923,
+       64
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Marco",
+     "uf": "CE",
+     "sensor": 2,
+     "valor": "29.2121739130434783",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "1:6": {
+  "data": {
+   "total": 3,
+   "list": [
+    {
+     "codigo": 12,
+     "nome": "Fortaleza - Itaperi",
+     "codigo_origem": "32321",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.557368,
+       -3.795127,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Fortaleza",
+     "uf": "CE",
+     "sensor": 6,
+     "valor": "71.1395833333333333",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 46,
+     "nome": "Camocim",
+     "codigo_origem": "B85298F2",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -41.021388888889,
+       -3.0019444444444,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Camocim",
+     "uf": "CE",
+     "sensor": 6,
+     "valor": "79.2136363636363636",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 38024,
+     "nome": "Marco",
+     "codigo_origem": "B850EB96",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -40.086918048485494,
+       -3.1208798555603923,
+       64
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Marco",
+     "uf": "CE",
+     "sensor": 6,
+     "valor": "72.9700000000000000",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "1:14": {
+  "data": {
+   "total": 3,
+   "list": [
+    {
+     "codigo": 12,
+     "nome": "Fortaleza - Itaperi",
+     "codigo_origem": "32321",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.557368,
+       -3.795127,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Fortaleza",
+     "uf": "CE",
+     "sensor": 14,
+     "valor": "1009.4740416666666667",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 46,
+     "nome": "Camocim",
+     "codigo_origem": "B85298F2",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -41.021388888889,
+       -3.0019444444444,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Camocim",
+     "uf": "CE",
+     "sensor": 14,
+     "valor": "1005.2272727272727273",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 38024,
+     "nome": "Marco",
+     "codigo_origem": "B850EB96",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -40.086918048485494,
+       -3.1208798555603923,
+       64
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Marco",
+     "uf": "CE",
+     "sensor": 14,
+     "valor": "1002.0091304347826087",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "1:22": {
+  "data": {
+   "total": 3,
+   "list": [
+    {
+     "codigo": 12,
+     "nome": "Fortaleza - Itaperi",
+     "codigo_origem": "32321",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.557368,
+       -3.795127,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Fortaleza",
+     "uf": "CE",
+     "sensor": 22,
+     "valor": "0.200",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": "2026-12-16 12:00:00"
+    },
+    {
+     "codigo": 46,
+     "nome": "Camocim",
+     "codigo_origem": "B85298F2",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -41.021388888889,
+       -3.0019444444444,
+       0
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Camocim",
+     "uf": "CE",
+     "sensor": 22,
+     "valor": "0.000",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": "2026-12-16 12:00:00"
+    },
+    {
+     "codigo": 38024,
+     "nome": "Marco",
+     "codigo_origem": "B850EB96",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -40.086918048485494,
+       -3.1208798555603923,
+       64
+      ]
+     },
+     "instituicao": "FUNCEME",
+     "municipio": "Marco",
+     "uf": "CE",
+     "sensor": 22,
+     "valor": "0.000",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": "2026-12-16 13:00:00"
+    }
+   ]
+  }
+ },
+ "41:2": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 493,
+     "nome": "CAMPINA VERDE",
+     "codigo_origem": "A519",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -49.518133,
+       -19.53921,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Campina Verde",
+     "uf": "MG",
+     "sensor": 2,
+     "valor": "27.0826086956521739",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 801,
+     "nome": "SALTO DO CEU",
+     "codigo_origem": "A936",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -58.127092,
+       -15.124811,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Salto do Céu",
+     "uf": "MT",
+     "sensor": 2,
+     "valor": "27.4555555555555556",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "41:6": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 493,
+     "nome": "CAMPINA VERDE",
+     "codigo_origem": "A519",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -49.518133,
+       -19.53921,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Campina Verde",
+     "uf": "MG",
+     "sensor": 6,
+     "valor": "75.5652173913043478",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 801,
+     "nome": "SALTO DO CEU",
+     "codigo_origem": "A936",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -58.127092,
+       -15.124811,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Salto do Céu",
+     "uf": "MT",
+     "sensor": 6,
+     "valor": "82.0000000000000000",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": "2026-12-15 17:00:00"
+    }
+   ]
+  }
+ },
+ "41:14": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 493,
+     "nome": "CAMPINA VERDE",
+     "codigo_origem": "A519",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -49.518133,
+       -19.53921,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Campina Verde",
+     "uf": "MG",
+     "sensor": 14,
+     "valor": "948.1869565217391304",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 801,
+     "nome": "SALTO DO CEU",
+     "codigo_origem": "A936",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -58.127092,
+       -15.124811,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Salto do Céu",
+     "uf": "MT",
+     "sensor": 14,
+     "valor": "976.3777777777777778",
+     "data": "2026-12-16 13:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "41:22": {
+  "data": {
+   "total": 1,
+   "list": [
+    {
+     "codigo": 493,
+     "nome": "CAMPINA VERDE",
+     "codigo_origem": "A519",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -49.518133,
+       -19.53921,
+       0
+      ]
+     },
+     "instituicao": "INMET",
+     "municipio": "Campina Verde",
+     "uf": "MG",
+     "sensor": 22,
+     "valor": "5.400",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "190:2": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 35607,
+     "nome": "Torrinha",
+     "codigo_origem": "239",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -48.16917,
+       -22.42611,
+       857
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Torrinha",
+     "uf": "SP",
+     "sensor": 2,
+     "valor": "22.5197400000000000",
+     "data": "2026-12-16 09:20:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 35619,
+     "nome": "Charqueada",
+     "codigo_origem": "256",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -47.7494,
+       -22.5107,
+       0
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Charqueada",
+     "uf": "SP",
+     "sensor": 2,
+     "valor": "24.8039833333333333",
+     "data": "2026-12-16 09:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "190:6": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 35607,
+     "nome": "Torrinha",
+     "codigo_origem": "239",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -48.16917,
+       -22.42611,
+       857
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Torrinha",
+     "uf": "SP",
+     "sensor": 6,
+     "valor": "97.9365245901639344",
+     "data": "2026-12-16 09:20:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 35619,
+     "nome": "Charqueada",
+     "codigo_origem": "256",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -47.7494,
+       -22.5107,
+       0
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Charqueada",
+     "uf": "SP",
+     "sensor": 6,
+     "valor": "92.5825333333333333",
+     "data": "2026-12-16 09:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "190:14": {
+  "data": {
+   "total": 0,
+   "list": []
+  }
+ },
+ "190:22": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 35607,
+     "nome": "Torrinha",
+     "codigo_origem": "239",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -48.16917,
+       -22.42611,
+       857
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Torrinha",
+     "uf": "SP",
+     "sensor": 22,
+     "valor": "5.100",
+     "data": "2026-12-16 09:20:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 35619,
+     "nome": "Charqueada",
+     "codigo_origem": "256",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -47.7494,
+       -22.5107,
+       0
+      ]
+     },
+     "instituicao": "CIIAGRO",
+     "municipio": "Charqueada",
+     "uf": "SP",
+     "sensor": 22,
+     "valor": "1.400",
+     "data": "2026-12-16 09:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "116:2": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 26545,
+     "nome": "Salvador - Parque São Bartolomeu - RN-CL-06",
+     "codigo_origem": "B042D176",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.45711,
+       -12.86914,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Salvador",
+     "uf": "BA",
+     "sensor": 2,
+     "valor": "26.5310606060606061",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 26563,
+     "nome": "Pé de Serra - Lagoa do Curral - PG-CL-07",
+     "codigo_origem": "B040A212",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -39.65905,
+       -11.83676,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Pé de Serra",
+     "uf": "BA",
+     "sensor": 2,
+     "valor": "33.0000000000000000",
+     "data": "2026-12-16 01:00:00",
+     "dataValor": "2026-12-15 15:00:00"
+    }
+   ]
+  }
+ },
+ "116:6": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 26545,
+     "nome": "Salvador - Parque São Bartolomeu - RN-CL-06",
+     "codigo_origem": "B042D176",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.45711,
+       -12.86914,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Salvador",
+     "uf": "BA",
+     "sensor": 6,
+     "valor": "76.5628787878787879",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    },
+    {
+     "codigo": 26563,
+     "nome": "Pé de Serra - Lagoa do Curral - PG-CL-07",
+     "codigo_origem": "B040A212",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -39.65905,
+       -11.83676,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Pé de Serra",
+     "uf": "BA",
+     "sensor": 6,
+     "valor": "16.1142857142857143",
+     "data": "2026-12-15 22:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "116:14": {
+  "data": {
+   "total": 1,
+   "list": [
+    {
+     "codigo": 26563,
+     "nome": "Pé de Serra - Lagoa do Curral - PG-CL-07",
+     "codigo_origem": "B040A212",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -39.65905,
+       -11.83676,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Pé de Serra",
+     "uf": "BA",
+     "sensor": 14,
+     "valor": "979.0050000000000000",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": null
+    }
+   ]
+  }
+ },
+ "116:22": {
+  "data": {
+   "total": 2,
+   "list": [
+    {
+     "codigo": 26545,
+     "nome": "Salvador - Parque São Bartolomeu - RN-CL-06",
+     "codigo_origem": "B042D176",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -38.45711,
+       -12.86914,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Salvador",
+     "uf": "BA",
+     "sensor": 22,
+     "valor": "0.000",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": "2026-12-16 12:00:00"
+    },
+    {
+     "codigo": 26563,
+     "nome": "Pé de Serra - Lagoa do Curral - PG-CL-07",
+     "codigo_origem": "B040A212",
+     "geom": {
+      "type": "Point",
+      "coordinates": [
+       -39.65905,
+       -11.83676,
+       0
+      ]
+     },
+     "instituicao": "INEMA-BA",
+     "municipio": "Pé de Serra",
+     "uf": "BA",
+     "sensor": 22,
+     "valor": "0.000",
+     "data": "2026-12-16 12:00:00",
+     "dataValor": "2026-12-16 12:00:00"
+    }
+   ]
+  }
+ }
+}

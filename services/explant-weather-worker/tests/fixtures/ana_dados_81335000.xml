@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataTable xmlns="http://MRCS/">
+  <xs:schema id="NewDataSet" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xs:element name="NewDataSet" msdata:IsDataSet="true" msdata:MainDataTable="DadosHidrometereologicos" msdata:UseCurrentLocale="true">
+      <xs:complexType>
+        <xs:choice minOccurs="0" maxOccurs="unbounded">
+          <xs:element name="DadosHidrometereologicos">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="CodEstacao" type="xs:string" minOccurs="0" />
+                <xs:element name="DataHora" type="xs:string" minOccurs="0" />
+                <xs:element name="Vazao" type="xs:string" minOccurs="0" />
+                <xs:element name="Nivel" type="xs:string" minOccurs="0" />
+                <xs:element name="Chuva" type="xs:string" minOccurs="0" />
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+        </xs:choice>
+      </xs:complexType>
+    </xs:element>
+  </xs:schema>
+  <diffgr:diffgram xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:diffgr="urn:schemas-microsoft-com:xml-diffgram-v1">
+    <DocumentElement xmlns="">
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos1" msdata:rowOrder="0">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 10:00:00 </DataHora>
+        <Vazao />
+        <Nivel>214.00</Nivel>
+        <Chuva>0.40</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos2" msdata:rowOrder="1">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 09:45:00 </DataHora>
+        <Vazao />
+        <Nivel>213.00</Nivel>
+        <Chuva>0.00</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos3" msdata:rowOrder="2">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 09:30:00 </DataHora>
+        <Vazao />
+        <Nivel>213.00</Nivel>
+        <Chuva>0.40</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos4" msdata:rowOrder="3">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 09:15:00 </DataHora>
+        <Vazao />
+        <Nivel>211.00</Nivel>
+        <Chuva>1.40</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos5" msdata:rowOrder="4">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 09:00:00 </DataHora>
+        <Vazao />
+        <Nivel>211.00</Nivel>
+        <Chuva>0.80</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos6" msdata:rowOrder="5">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 08:45:00 </DataHora>
+        <Vazao />
+        <Nivel>211.00</Nivel>
+        <Chuva>0.60</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos7" msdata:rowOrder="6">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 08:30:00 </DataHora>
+        <Vazao />
+        <Nivel>210.00</Nivel>
+        <Chuva>0.80</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos8" msdata:rowOrder="7">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 08:15:00 </DataHora>
+        <Vazao />
+        <Nivel>210.00</Nivel>
+        <Chuva>1.20</Chuva>
+      </DadosHidrometereologicos>
+      <DadosHidrometereologicos diffgr:id="DadosHidrometereologicos9" msdata:rowOrder="8">
+        <CodEstacao>81335000</CodEstacao>
+        <DataHora>2026-12-16 08:00:00 </DataHora>
+        <Vazao />
+        <Nivel>210.00</Nivel>
+        <Chuva>1.00</Chuva>
+      </DadosHidrometereologicos>
+    </DocumentElement>
+  </diffgr:diffgram>
+</DataTable>

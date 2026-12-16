@@ -1,0 +1,11 @@
+[
+  {"CD_ESTACAO": "A001", "DC_NOME": "BRASILIA", "UF": "DF", "DT_MEDICAO": "2026-12-14", "HR_MEDICAO": "0300",
+   "CHUVA": "0.0", "PRE_INS": "885.6", "PRE_MAX": "886.0", "PRE_MIN": "885.6", "RAD_GLO": "-3.54",
+   "TEM_INS": null, "TEM_MAX": "20.4", "TEM_MIN": "20.1", "PTO_INS": "19.7", "UMD_INS": "9999", "UMD_MAX": "97", "UMD_MIN": "96",
+   "VEN_DIR": "314", "VEN_RAJ": "6.6", "VEN_VEL": ""},
+  {"CD_ESTACAO": "A001", "DC_NOME": "BRASILIA", "UF": "DF", "DT_MEDICAO": "2026-12-14", "HR_MEDICAO": "1200",
+   "CHUVA": "0.4", "PRE_INS": "887.2", "PRE_MAX": "887.2", "PRE_MIN": "886.7", "RAD_GLO": "1800",
+   "TEM_INS": "22.6", "TEM_MAX": "22.9", "TEM_MIN": "21.5", "PTO_INS": "18", "UMD_INS": "75", "UMD_MAX": "83", "UMD_MIN": "75",
+   "VEN_DIR": "312", "VEN_RAJ": "5.3", "VEN_VEL": "1.8"},
+  {"CD_ESTACAO": "A001", "DT_MEDICAO": "2026-12-14", "HR_MEDICAO": "xx", "CHUVA": "1.0"}
+]
