@@ -16,7 +16,7 @@ from explant_shared.envelope import Envelope
 from explant_shared.logs import configurar_logs
 from explant_shared.outbox import gravar_na_outbox
 
-from . import config
+from . import clima, config
 from .correlacao import Correlacao
 from .dependencias import Dependencias, encerrar, iniciar
 
@@ -53,7 +53,8 @@ async def _broker_ok(broker) -> bool:
         return False
 
 
-def criar_app(deps: Dependencias | None = None, teste_sse: bool | None = None) -> FastAPI:
+def criar_app(deps: Dependencias | None = None, teste_sse: bool | None = None,
+              api_docs: bool | None = None) -> FastAPI:
     """Cria o app. `deps` injeta dependências prontas (testes); sem ele, o lifespan as cria do ambiente."""
 
     @asynccontextmanager
@@ -68,7 +69,12 @@ def criar_app(deps: Dependencias | None = None, teste_sse: bool | None = None) -
             if proprias:
                 await encerrar(app.state.deps)
 
-    app = FastAPI(title=config.SERVICO, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    docs = api_docs if api_docs is not None else config.api_docs_ativo()
+    app = FastAPI(
+        title=config.SERVICO, lifespan=lifespan, redoc_url=None,
+        docs_url="/api/docs" if docs else None,
+        openapi_url="/api/openapi.json" if docs else None,
+    )
     if deps is not None:
         app.state.deps = deps
     app.add_middleware(Correlacao)
@@ -88,6 +94,8 @@ def criar_app(deps: Dependencias | None = None, teste_sse: bool | None = None) -
         # o detalhe fica só no log (kb-security: nunca devolver stack trace)
         log.error("falha_inesperada", correlation_id=cid, caminho=request.url.path, exc_info=exc)
         return _erro(500, "Erro interno do servidor", cid)
+
+    clima.registrar(app, _erro)
 
     @app.get("/api/health")
     async def health(request: Request):
