@@ -1,8 +1,8 @@
 // ====== Config embutida (para rodar direto via file://) ======
 const APP_CONFIG = {
-  apiBaseUrl: "http://localhost:8001/api-proxy", // Proxy local para contornar CORS
+  apiBaseUrl: "/api/simulations", // Relativo: a página e o gateway saem pela mesma origem (nginx)
   headers: {},
-  requestTimeoutMs: 120000,
+  requestTimeoutMs: 15000, // por tentativa de envio do pedido
   maxRetries: 3,
   retryBaseMs: 600,
   mode: 'cors' // Adiciona modo CORS explícito
@@ -135,7 +135,8 @@ function sanitizeGrowth(crescimento) {
 }
 
 // ====== API (timeout + retries) com debug detalhado ======
-async function callApiWithRetries(payload) {
+// Envia o pedido (POST 202 {id}) com timeout e novas tentativas; devolve o corpo {id}.
+async function enviarPedido(payload) {
   if (!APP_CONFIG.apiBaseUrl) throw new Error("API não configurada.");
   
   const headers = { 
@@ -159,7 +160,7 @@ async function callApiWithRetries(payload) {
     const timer = setTimeout(() => {
       debugLog(`Timeout após ${APP_CONFIG.requestTimeoutMs}ms (tentativa ${attempt + 1})`);
       controller.abort();
-    }, APP_CONFIG.requestTimeoutMs || 120000);
+    }, APP_CONFIG.requestTimeoutMs || 15000);
 
     try {
       debugLog(`Tentativa ${attempt + 1}/${maxRetries + 1}`, {
@@ -188,7 +189,13 @@ async function callApiWithRetries(payload) {
 
       if (!resp.ok) {
         const text = await resp.text().catch(() => "");
-        const errorMsg = `Erro ${resp.status}: ${text || resp.statusText}`;
+        let errorMsg = `Erro ${resp.status}: ${text || resp.statusText}`;
+        let validacao = false;
+        if (resp.status === 400) {
+          // Erro de validação: exibe o `error` do corpo, sem demonstração (D6)
+          validacao = true;
+          try { const b = JSON.parse(text); if (b && typeof b.error === "string") errorMsg = b.error; } catch (_) {}
+        }
         
         debugLog(`Erro HTTP (tentativa ${attempt + 1})`, {
           status: resp.status,
@@ -207,6 +214,7 @@ async function callApiWithRetries(payload) {
         }
         const httpErr = new Error(errorMsg);
         httpErr.noRetry = true; // erro HTTP definitivo (4xx ou tentativas esgotadas)
+        httpErr.validacao = validacao;
         throw httpErr;
       }
 
@@ -334,7 +342,66 @@ function evaluateAchievements(result) {
   if (newly.length) playChord(); else playBeep(700, 120, "triangle", 0.05);
 }
 
+// Acompanhamento da simulação aceita (D2, D3): EventSource em /api/simulations/{id}/events.
+const ORDEM_STATUS = ["recebida", "clima_solicitado", "simulando"];
+const MENSAGEM_STATUS = { recebida: "Na fila...", clima_solicitado: "Buscando clima...", simulando: "Simulando..." };
+const MENSAGEM_MOTIVO = {
+  clima_indisponivel: "Dados climáticos indisponíveis para esse período.",
+  tempo_esgotado: "A simulação demorou demais. Tente novamente.",
+  erro_interno: "Erro no servidor. Tente novamente.",
+};
+const REABERTURA_MS = 3000;
+const LIMITE_ESPERA_MS = 200000;
+
+// Resolve com {solo, crescimento}; rejeita com Error (.motivo, .error, .datas_ausentes) em
+// `failed` ou `tempo_esgotado`; o desfecho por motivo é tratado na tarefa 1.3.
+function acompanhar(id) {
+  return new Promise((resolve, reject) => {
+    const url = `${APP_CONFIG.apiBaseUrl}/${encodeURIComponent(id)}/events`;
+    let es = null, reabrir = null, fim = false, nivel = -1;
+    const encerrar = () => {
+      fim = true;
+      clearTimeout(limite); clearTimeout(reabrir);
+      if (es) es.close();
+    };
+    const falhar = (motivo, dados = {}) => {
+      encerrar();
+      const e = new Error(dados.error || motivo);
+      e.motivo = motivo; e.error = dados.error; e.datas_ausentes = dados.datas_ausentes;
+      reject(e);
+    };
+    const mostrar = (status) => {
+      const n = ORDEM_STATUS.indexOf(status);
+      if (n <= nivel) return; // não avança: ignora (inclui estados finais e desconhecidos)
+      nivel = n;
+      uiStatus(MENSAGEM_STATUS[status], "");
+    };
+    const limite = setTimeout(() => { if (!fim) falhar("tempo_esgotado"); }, LIMITE_ESPERA_MS);
+    const analisar = (ev) => { try { return JSON.parse(ev.data); } catch (_) { return null; } };
+    const abrir = () => {
+      if (fim) return;
+      es = new EventSource(url);
+      es.addEventListener("status", (ev) => { const d = analisar(ev); if (d) mostrar(d.status); });
+      es.addEventListener("completed", (ev) => {
+        const d = analisar(ev);
+        if (!d) return falhar("erro_interno");
+        encerrar(); resolve(d);
+      });
+      es.addEventListener("failed", (ev) => { const d = analisar(ev) || {}; falhar(d.motivo || "erro_interno", d); });
+      es.onerror = () => {
+        if (fim || es.readyState !== 2) return; // CONNECTING: o navegador reconecta sozinho
+        es.close();
+        reabrir = setTimeout(abrir, REABERTURA_MS); // resposta não 200: fechamento definitivo
+      };
+    };
+    mostrar("recebida");
+    abrir();
+  });
+}
+
 async function onSimulate() {
+  const btn = document.getElementById("simulateBtn");
+  if (btn) btn.disabled = true;
   try {
     uiStatus("Executando simulação...", "");
     playBeep(400, 80, "sine", 0.04);
@@ -346,8 +413,21 @@ async function onSimulate() {
     
     let json;
     try {
-      json = await callApiWithRetries(payload);
+      const { id } = await enviarPedido(payload);
+      json = await acompanhar(id);
     } catch (apiError) {
+      if (apiError.validacao || apiError.motivo === "parametros_invalidos") {
+        // 400: mostra o erro, sem demonstração e sem tocar no progresso
+        const badge = document.getElementById("demoBadge");
+        if (badge) badge.hidden = true;
+        uiStatus(apiError.message, "error");
+        playError();
+        return;
+      }
+      // Falha da simulação (com motivo): aviso próprio; motivo desconhecido = erro_interno
+      const aviso = apiError.motivo
+        ? `${MENSAGEM_MOTIVO[apiError.motivo] || MENSAGEM_MOTIVO.erro_interno} Usando dados simulados.`
+        : "Usando dados simulados (API indisponível)";
       debugLog("Erro na API, usando dados simulados", { error: apiError.message });
       // Dados simulados para demonstração
       json = {
@@ -361,7 +441,8 @@ async function onSimulate() {
           bio_ton: Math.min(15, i * 0.75)
         }))
         ,
-        isDemo: true
+        isDemo: true,
+        aviso
       };
     }
     const isDemo = !!json.isDemo;
@@ -394,7 +475,7 @@ async function onSimulate() {
       ? farmApplySimulation({ solo, crescimento: growth, crop: inputs.crop })
       : "";
     const parts = [];
-    if (isDemo) parts.push("Usando dados simulados (API indisponível)");
+    if (isDemo) parts.push(json.aviso || "Usando dados simulados (API indisponível)");
     if (tips.length) parts.push(`Dicas: ${tips.join(" | ")}`);
     if (!isDemo && !tips.length) parts.push("Simulação concluída com sucesso.");
     if (season) parts.push(season);
@@ -408,6 +489,8 @@ async function onSimulate() {
     });
     uiStatus(err.message || "Erro ao executar simulação.", "error");
     playError();
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 

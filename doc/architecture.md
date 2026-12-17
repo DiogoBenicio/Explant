@@ -11,7 +11,7 @@ Resumo dos módulos e de como eles se falam. Os diagramas C4 (contêineres e com
 
 | Módulo | Papel | Change | Situação |
 |---|---|---|---|
-| `explant-web` | Jogo no navegador: formulário, gráfico, score, Fazendinha | — / 7 | Existe; a 7 (implementada, conferência na página pendente) troca a chamada da API |
+| `explant-web` | Jogo no navegador: formulário, gráfico, score, Fazendinha | — / 7 | Pronto: servido pelo nginx, simula por `202` + SSE |
 | `proj-lambda` | Clima da NASA POWER + AquaCrop numa só invocação | — | Existe, intocada |
 | `explant-proxy-nginx` | Única porta aberta: estáticos, `/api/`, SSE, limite por IP | 1 | Pronto |
 | `explant-gateway-api` | FastAPI: lê a projeção, grava comandos, entrega SSE | 1, 3, 6 | Pronto (saúde, clima e simulação com SSE) |
