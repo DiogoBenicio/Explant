@@ -1,0 +1,4 @@
+# Mesmas versões da Lambda (proj-lambda/requirements.txt)
+numpy==1.23.5
+pandas>=2.0.0
+aquacrop==3.0.11

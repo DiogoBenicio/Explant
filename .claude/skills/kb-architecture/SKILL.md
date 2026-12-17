@@ -21,7 +21,9 @@ navegador → `POST /api-proxy` (proxy :8001, só em dev) → Function URL → N
 ## Fluxo assíncrono (`services/`)
 cliente → nginx → gateway → outbox (mesma transação) → relay → RabbitMQ → projector (inbox idempotente) → `leitura.*` → consulta/SSE. Entrega ao menos uma vez; consumidor idempotente. Detalhes: `kb-messaging`, `kb-services`.
 
-## Cadeia de timeouts (hoje incoerente)
+- Simulação: POST → 202 e `simulation.run` → simulation-worker pede a série ao climate-worker → AquaCrop (`modelo.py`, mesmo modelo da Lambda) → `completed`/`failed` → projeção `leitura` → SSE no gateway. Saga limitada por `SIMULATION_SAGA_TIMEOUT_S` (180 s; pedido vencido vira `failed`/`tempo_esgotado`, o gateway fecha após +30 s); cliente espera 200 s.
+
+## Cadeia de timeouts da Lambda (legado, incoerente)
 Dentro da Lambda: NASA até 30 s + AquaCrop segundos (limites em `kb-deploy`). Fora: proxy → Lambda **30 s**; cliente 120 s × até 4 tentativas.
 - O proxy (30 s) desiste antes da Lambda, que pode passar de 30 s só na NASA. Vira 500, o cliente repete e dispara novas simulações (custo).
 - O proxy transforma **todo** erro do upstream em 500, inclusive 400 de validação, e o cliente repete em ≥ 500. Um erro de entrada vira 4 chamadas à Lambda.

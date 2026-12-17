@@ -21,12 +21,13 @@ Fontes: `services/explant-shared/explant_shared/`, `openspec/changes/add-async-b
 - Publicação `mandatory`: sem rota, o FastStream 0.7.9 devolve `DeliveredMessage` sem levantar; o publicador converte em `MensagemDevolvida`.
 - O relay isola linha inválida (marca e segue). Limite: um lote inteiro (100) de inválidas é relido a cada ciclo e bloqueia as seguintes.
 - Contrato weather: `LOTE_MAXIMO`=500 fixo (`explant_shared/contratos.py`); produtor usa `lote_evento()` (`WEATHER_LOTE_EVENTO`, teto 500).
-- Contrato climate: `climate.series.build` (comando) → `climate.series.ready`/`failed` v1 em `contratos.py`; falha de negócio vira `failed`, payload fora do contrato vai à DLQ.
+- Contratos climate (`climate.series.build` → `ready`/`failed`) e simulation (`run` comando; `status_changed` com `seq`, `completed`, `failed`), todos v1 em `contratos.py`; falha de negócio vira `failed`, payload fora do contrato vai à DLQ.
+- Prefetch por assinante: `channel=Channel(prefetch_count=n)` (FastStream 0.7.9); `simulation.events` usa `SIMULATION_CONCORRENCIA` (2 handlers medidos).
 - Republicação (`consumidor.py:~87`) copia `message_id`/`correlation_id` e descarta `x-death`/`x-first-death`/`x-last-death`.
-- Loga `publicada` (`message_id`, `type`, `correlation_id`) após a confirmação.
 
 ## Inbox e idempotência
-- `<schema>.inbox (message_id, consumidor)` (pk composta): o efeito e o INSERT na inbox vão na mesma transação; conflito = duplicata, confirma sem efeito.
+- `<schema>.inbox (message_id, consumidor)` (pk composta): o efeito e o INSERT na inbox vão na mesma transação; conflito = duplicata, confirma sem efeito. Loga `publicada` após a confirmação.
+- O `Consumidor` mantém a conexão do banco (transação da inbox) presa durante o handler; handler lento (AquaCrop) ocupa o pool (5+10 padrão): prefetch alto exige `pool_size` maior.
 - `limpeza.py`: job diário apaga inbox e outbox enviada com mais de 7 dias.
 
 ## Logs

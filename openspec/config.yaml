@@ -24,7 +24,9 @@ context: |
     na raiz): explant-shared (envelope, contratos, outbox, inbox, logs),
     explant-gateway-api (FastAPI), explant-projector-worker (projeção CQRS),
     explant-proxy-nginx (borda), explant-database (Postgres, schema por serviço),
-    explant-weather-worker (coleta das fontes de clima) e explant-weather-db.
+    explant-weather-worker (coleta das fontes de clima), explant-weather-db,
+    explant-climate-worker (série climática diária) e explant-simulation-worker
+    (saga da simulação com AquaCrop, imagem Python 3.11).
 
   ## Mapa de capabilities (openspec/specs/)
   - region-catalog: catálogo de regiões (id, nome, coordenadas, solo).
@@ -45,6 +47,7 @@ context: |
   - weather-ingestion: coleta contínua de observações horárias das fontes governamentais.
   - weather-query: rotas HTTP de leitura de fontes, estações e observações.
   - climate-series: série diária de clima e ET0 por ponto (estações + NASA POWER).
+  - simulation-saga: saga assíncrona da simulação (pedido, clima, AquaCrop, prazo) no explant-simulation-worker.
 
   ## Convenções
   - Nomes de campos da API são em português (regiao, dt_i, dt_f, agua,

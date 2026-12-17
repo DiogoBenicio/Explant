@@ -17,6 +17,7 @@ Fontes: `proj-lambda/lambda_function.py`, `explant-web/app.js`, `explant-web/pro
 - Senhas do `.env` alfanuméricas, pois vão em URL (AMQP/DSN). Papéis de banco por schema (`01-papeis-e-schemas.sh`). `.dockerignore` exclui `**/.env`.
 
 - Rotas de clima (`/api/*`, leitura): parâmetros validados na rota (texto ≤ 64 imprimível, inteiros só ASCII, `nan`/`inf` rejeitados), consulta com `READ ONLY` e timeout 2 s (503), docs só com `EXPLANT_API_DOCS=true` (`kb-services`).
+- Simulação assíncrona: `POST /api/simulations` limita simulações não finais por IP (`SIMULATION_MAX_EM_ANDAMENTO_POR_IP`, 3; 429 `Muitas simulações em andamento`); o gateway guarda só `ip_hash` em `gateway.simulacao_pedido` (migração 0003), não o IP. SSE: 200 conexões por réplica (`SIMULATION_SSE_MAX_CONEXOES`, 503) e 10 por IP na borda (429).
 
 ## Fraquezas conhecidas
 - Validação parcial: `crop`, `agua`, `daily` e `dt_f > dt_i` são validados (400); faltam limite de intervalo de `dt_i`/`dt_f` (período enorme = execução longa) e tipo de `regiao` (`true` → região 1).

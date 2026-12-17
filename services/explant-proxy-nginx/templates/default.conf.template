@@ -8,6 +8,8 @@ map $http_x_correlation_id $correlation_id_upstream {
 }
 
 limit_req_zone $binary_remote_addr zone=explant_api:10m rate=${EXPLANT_RATE_LIMIT_POR_MIN}r/m;
+# SSE: teto de conexões simultâneas por IP (o limit_req só limita a taxa de abertura).
+limit_conn_zone $binary_remote_addr zone=explant_sse:10m;
 
 server {
     listen 80;
@@ -28,6 +30,8 @@ server {
     location ~ ^/api/.+/events$ {
         limit_req zone=explant_api burst=20 nodelay;
         limit_req_status 429;
+        limit_conn explant_sse 10;
+        limit_conn_status 429;
 
         proxy_pass $gateway_upstream;
         proxy_http_version 1.1;

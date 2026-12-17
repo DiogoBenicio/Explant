@@ -1,15 +1,15 @@
 """Catálogo de mensagens (design D4): type -> {version -> modelo de payload}.
 
-`pipeline.ping`, os três `weather.*` e os três `climate.series.*` (v1). Os demais
-tipos (simulation.*) entram nas changes que os produzem.
+`pipeline.ping`, os três `weather.*` os três `climate.series.*` e os quatro `simulation.*` (v1).
 """
 from __future__ import annotations
 
 import os
 from datetime import date, datetime
 from typing import Any, Literal, Mapping, Optional
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .envelope import Envelope
 
@@ -176,6 +176,57 @@ class PayloadSerieFailed(BaseModel):
     datas_ausentes: list[date] = Field(default_factory=list, max_length=SERIE_DIAS_MAXIMO)
 
 
+class PayloadSimulationRun(BaseModel):
+    """simulation.run v1 (comando para `simulation.commands`); `agua` já normalizada pelo gateway."""
+    model_config = ConfigDict(extra="forbid")
+    simulacao_id: UUID
+    regiao: int
+    dt_i: date
+    dt_f: date
+    daily: bool
+    agua: str = Field(min_length=1)
+    crop: str = Field(min_length=1)
+
+
+class PayloadSimulationStatusChanged(BaseModel):
+    """simulation.status_changed v1; `seq` é o número da transição, atribuído pela saga."""
+    model_config = ConfigDict(extra="forbid")
+    simulacao_id: UUID
+    status: Literal["recebida", "clima_solicitado", "simulando"]
+    seq: int = Field(ge=1)
+
+
+class ResultadoSimulacao(BaseModel):
+    """Mesmo formato do corpo 200 da Lambda: `crescimento` (registros diários) e `solo`."""
+    model_config = ConfigDict(extra="forbid")
+    crescimento: list[dict[str, Any]]
+    solo: dict[str, Any]
+
+
+class PayloadSimulationCompleted(BaseModel):
+    """simulation.completed v1."""
+    model_config = ConfigDict(extra="forbid")
+    simulacao_id: UUID
+    seq: int = Field(ge=1)
+    resultado: ResultadoSimulacao
+
+
+class PayloadSimulationFailed(BaseModel):
+    """simulation.failed v1; `datas_ausentes` só no motivo `clima_indisponivel`."""
+    model_config = ConfigDict(extra="forbid")
+    simulacao_id: UUID
+    seq: int = Field(ge=1)
+    motivo: Literal["parametros_invalidos", "clima_indisponivel", "tempo_esgotado", "erro_interno"]
+    error: str = Field(min_length=1)
+    datas_ausentes: list[date] = Field(default_factory=list, max_length=SERIE_DIAS_MAXIMO)
+
+    @model_validator(mode="after")
+    def _datas_so_no_clima(self) -> "PayloadSimulationFailed":
+        if self.datas_ausentes and self.motivo != "clima_indisponivel":
+            raise ValueError("datas_ausentes só vale para clima_indisponivel")
+        return self
+
+
 CATALOGO: dict[str, dict[int, type[BaseModel]]] = {
     "pipeline.ping": {1: PayloadPipelinePing},
     "weather.station.discovered": {1: PayloadEstacaoDescoberta},
@@ -184,6 +235,10 @@ CATALOGO: dict[str, dict[int, type[BaseModel]]] = {
     "climate.series.build": {1: PayloadSerieBuild},
     "climate.series.ready": {1: PayloadSerieReady},
     "climate.series.failed": {1: PayloadSerieFailed},
+    "simulation.run": {1: PayloadSimulationRun},
+    "simulation.status_changed": {1: PayloadSimulationStatusChanged},
+    "simulation.completed": {1: PayloadSimulationCompleted},
+    "simulation.failed": {1: PayloadSimulationFailed},
 }
 
 

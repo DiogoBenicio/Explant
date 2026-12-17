@@ -13,6 +13,10 @@ Fontes: `openspec/specs/crop-simulation/spec.md` (**dona**: configuração, umid
 - Saídas lidas de atributos **privados**: `modelo._outputs.crop_growth` (`z_root` em m, `biomass` em kg/ha), `.water_flux` (`Infl`, `Runoff`, `DeepPerc`, `Tr`, `TrPot`) e `.final_stats` (coluna posicional 4 = produtividade seca em ton/ha).
 - Corte da série: `fim` = último índice com biomassa > 0; sem biomassa positiva → `crescimento` `[]`. Agregação semanal logo após.
 
+## Segundo lar do modelo
+- O modelo roda também em `services/explant-simulation-worker/explant_simulation/modelo.py` (cópia, numpy 1.23.5/aquacrop 3.0.11); mudar um exige mudar o outro. `tests/test_equivalencia_lambda.py` (com `LAMBDA_DIR`, senão pula) compara as séries; medido: `prod` dentro de 1 %, 0,28 s para 152 dias.
+- Erros do worker: `ParametroInvalido` (`erros.py`) → falha `parametros_invalidos`; qualquer outra exceção → `erro_interno`.
+
 ## Armadilhas
 - Atributo privado e coluna posicional: atualizar a versão (fixada no `config.yaml`) exige conferir as saídas.
 - `prod`/`efic` ficam 0 quando `final_stats` está vazio (protegido).

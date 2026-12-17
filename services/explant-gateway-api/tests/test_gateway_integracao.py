@@ -1,6 +1,7 @@
 """Integração: postgres com o init real, RabbitMQ real; a projeção é simulada por um consumidor
 que insere a linha como `explant_projector`."""
 import asyncio
+from datetime import date
 
 import aio_pika
 import httpx
@@ -129,3 +130,47 @@ async def test_eco_sse_sem_atraso(app_viva):
     primeiro = await asyncio.wait_for(resp.body_iterator.__anext__(), timeout=1)
     assert "data:" in primeiro
     await resp.body_iterator.aclose()
+
+
+async def test_limite_por_ip_com_banco_real(monkeypatch):
+    """Migração 0003 + contagem real; exige `leitura.simulacao` (migração 0005 do projector aplicada)."""
+    import uuid as _uuid
+    from app import simulacao
+    from app.migracao import migrar
+    from app.simulacao import LimiteEmAndamento, registrar_pedido
+
+    async def sem_outbox(*a, **k):  # não publica no stack real (o relay do gateway vivo mandaria ao worker)
+        return None
+
+    monkeypatch.setattr(simulacao, "gravar_na_outbox", sem_outbox)
+    eng = create_async_engine(PG_GATEWAY)
+    ip = None
+    try:
+        await migrar(eng)
+        async with eng.connect() as con:
+            existe = (await con.execute(text("SELECT to_regclass('leitura.simulacao')"))).scalar()
+        if existe is None:
+            pytest.skip("leitura.simulacao ausente (projector 0005 não aplicado)")
+        ip = simulacao.hash_ip(f"teste-{_uuid.uuid4()}")
+        base = {"regiao": 60, "dt_i": date(2024, 10, 15), "dt_f": date(2025, 3, 15), "daily": True,
+                "agua": "FC", "crop": "Maize"}
+        ids = [await registrar_pedido(eng, base, None, ip, limite=2) for _ in range(2)]
+        with pytest.raises(LimiteEmAndamento):
+            await registrar_pedido(eng, base, None, ip, limite=2)
+        # vaga liberada: um dos pedidos ganha projeção final (feita pelo papel do projector)
+        proj = create_async_engine(PG_PROJECTOR)
+        try:
+            async with proj.begin() as con:
+                await con.execute(text(
+                    "INSERT INTO leitura.simulacao (id, status, seq, transicoes, atualizado_em) "
+                    "VALUES (CAST(:i AS uuid), 'falhou', 2, '[]'::jsonb, now())"), {"i": ids[0]})
+            await registrar_pedido(eng, base, None, ip, limite=2)
+        finally:
+            async with proj.begin() as con:
+                await con.execute(text("DELETE FROM leitura.simulacao WHERE id = CAST(:i AS uuid)"), {"i": ids[0]})
+            await proj.dispose()
+    finally:
+        if ip:
+            async with eng.begin() as con:
+                await con.execute(text("DELETE FROM gateway.simulacao_pedido WHERE ip_hash = :h"), {"h": ip})
+        await eng.dispose()

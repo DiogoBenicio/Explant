@@ -16,7 +16,7 @@ from explant_shared.envelope import Envelope
 from explant_shared.logs import configurar_logs
 from explant_shared.outbox import gravar_na_outbox
 
-from . import clima, config
+from . import clima, config, simulacao
 from .correlacao import Correlacao
 from .dependencias import Dependencias, encerrar, iniciar
 
@@ -96,6 +96,7 @@ def criar_app(deps: Dependencias | None = None, teste_sse: bool | None = None,
         return _erro(500, "Erro interno do servidor", cid)
 
     clima.registrar(app, _erro)
+    simulacao.registrar(app, _erro)
 
     @app.get("/api/health")
     async def health(request: Request):

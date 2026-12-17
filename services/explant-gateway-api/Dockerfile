@@ -9,11 +9,13 @@ WORKDIR /app
 FROM base AS teste
 RUN pip install -e "/srv/explant-shared[teste]" fastapi uvicorn
 COPY services/explant-gateway-api/ /app/
+COPY proj-lambda/regions.json /app/regions.json
 CMD ["pytest"]
 
 FROM base AS runtime
 RUN pip install /srv/explant-shared fastapi uvicorn
 COPY services/explant-gateway-api/ /app/
+COPY proj-lambda/regions.json /app/regions.json
 RUN useradd --system --no-create-home explant
 USER explant
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

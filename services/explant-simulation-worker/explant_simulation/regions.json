@@ -1,0 +1,23 @@
+[
+  {"id": 1, "nome": "Uberlândia-MG", "lat": -18.9186, "lon": -48.2772, "solo": "SandyLoam", "continente": "América do Sul"},
+  {"id": 10, "nome": "Santarém-PA", "lat": -2.4419, "lon": -54.7083, "solo": "ClayLoam", "continente": "América do Sul"},
+  {"id": 11, "nome": "Ji-Paraná-RO", "lat": -10.8828, "lon": -61.9519, "solo": "Clay", "continente": "América do Sul"},
+  {"id": 12, "nome": "Sinop-MT (Transição)", "lat": -11.8644, "lon": -55.5047, "solo": "SandyClayLoam", "continente": "América do Sul"},
+  {"id": 20, "nome": "Kano-Nigéria", "lat": 12.0022, "lon": 8.5919, "solo": "SandyLoam", "continente": "África"},
+  {"id": 21, "nome": "Zinder-Níger", "lat": 13.8069, "lon": 8.9883, "solo": "Sand", "continente": "África"},
+  {"id": 22, "nome": "Ouagadougou-Burkina Faso", "lat": 12.3714, "lon": -1.5197, "solo": "SandyLoam", "continente": "África"},
+  {"id": 30, "nome": "Punjab-Índia", "lat": 30.901, "lon": 75.8573, "solo": "SiltLoam", "continente": "Ásia"},
+  {"id": 31, "nome": "Uttar Pradesh-Índia", "lat": 26.8467, "lon": 80.9462, "solo": "ClayLoam", "continente": "Ásia"},
+  {"id": 32, "nome": "Central Luzon-Filipinas", "lat": 15.4817, "lon": 120.7119, "solo": "Clay", "continente": "Ásia"},
+  {"id": 33, "nome": "Delta do Mekong-Vietnã", "lat": 10.0452, "lon": 105.7469, "solo": "Clay", "continente": "Ásia"},
+  {"id": 40, "nome": "Flevopolder-Holanda", "lat": 52.5186, "lon": 5.4714, "solo": "ClayLoam", "continente": "Europa"},
+  {"id": 41, "nome": "Beauce-França", "lat": 48.4167, "lon": 1.6333, "solo": "SiltLoam", "continente": "Europa"},
+  {"id": 42, "nome": "Champagne-França", "lat": 49.0431, "lon": 4.3625, "solo": "SiltClayLoam", "continente": "Europa"},
+  {"id": 50, "nome": "Iowa-EUA (Corn Belt)", "lat": 42.0308, "lon": -93.6319, "solo": "SiltLoam", "continente": "América do Norte"},
+  {"id": 51, "nome": "Illinois-EUA", "lat": 40.6331, "lon": -89.3985, "solo": "SiltLoam", "continente": "América do Norte"},
+  {"id": 52, "nome": "Nebraska-EUA", "lat": 41.4925, "lon": -99.9018, "solo": "SiltClayLoam", "continente": "América do Norte"},
+  {"id": 53, "nome": "Kansas-EUA", "lat": 38.5266, "lon": -96.7265, "solo": "SiltLoam", "continente": "América do Norte"},
+  {"id": 60, "nome": "Darling Downs-Queensland", "lat": -27.5598, "lon": 151.9507, "solo": "Clay", "continente": "Oceania"},
+  {"id": 61, "nome": "Riverina-NSW", "lat": -34.7088, "lon": 146.0242, "solo": "ClayLoam", "continente": "Oceania"},
+  {"id": 62, "nome": "Esperance-Western Australia", "lat": -33.8614, "lon": 121.8917, "solo": "SandyLoam", "continente": "Oceania"}
+]

@@ -8,9 +8,10 @@ description: Estado dos testes do Explant, ferramentas propostas, como verificar
 Fontes: `openspec/config.yaml` (convenções), `explant-web/test-api.html`, `proj-lambda/`, `explant-web/`
 
 ## Estado atual
-- `proj-lambda/` e `explant-web/`: sem suíte automatizada (convenção no `config.yaml`); sem CI.
+- `proj-lambda/`: sem suíte automatizada; `explant-web/` só os testes `node` do fluxo assíncrono; sem CI.
 - `services/`: pytest em container (unitário + marcador `integracao`); variáveis `TESTE_AMQP_URL`, `TESTE_PG_DSN`, `TESTE_PG_<PAPEL>_DSN`; chaves com prefixo `teste.`; parar o projector na integração. Detalhes: `kb-services`. Weather: `respx` fixado; ver `kb-weather-sources`.
 - Lambda em teste de worker: `LAMBDA_DIR` + volume ro carrega `lambda_function.py` com stubs de `requests`/`pandas`/`aquacrop` (prova parse e ET0, não o pandas real); sem `LAMBDA_DIR` pula. Imagem `:teste` copia `tests/` no build: use `--build` ou volume.
+- Simulação: gateway 164, projector 13, worker 24 (inclui "Pico de pedidos" com RabbitMQ real e equivalência com a Lambda), biblioteca 105+16, climate 78; frontend com `node explant-web/tests/*.test.js` (`vm`). Pendente: resiliência orquestrada no host (1 skip) e conferência no navegador (etapas, reconexão, "API indisponível"); 503 por timeout e `start()` repetido do broker sem teste real.
 - Ferramenta manual: `explant-web/test-api.html`, além de `curl` na Function URL ou no emulador local. Executar a Lambda sem Docker: `kb-python-lambda`.
 
 ## Ferramentas propostas (Hipótese — confirmar com o usuário antes de adicionar)

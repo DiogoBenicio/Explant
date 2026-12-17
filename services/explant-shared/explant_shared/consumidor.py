@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any, Awaitable, Callable, Mapping, Optional
 
 from faststream.middlewares import AckPolicy
-from faststream.rabbit import RabbitMessage, RabbitQueue
+from faststream.rabbit import Channel, RabbitMessage, RabbitQueue
 import structlog
 from pydantic import BaseModel
 
@@ -37,13 +37,17 @@ PROCESSADA, DUPLICATA, RETENTATIVA, DLQ = "processada", "duplicata", "retentativ
 
 
 class Consumidor:
-    def __init__(self, broker: Any, sessionmaker: Any, schema: str, fila: Fila, handler: Handler) -> None:
+    def __init__(self, broker: Any, sessionmaker: Any, schema: str, fila: Fila, handler: Handler,
+                 prefetch: Optional[int] = None) -> None:
         schema_valido(schema)
         self.broker = broker
         self.sessionmaker = sessionmaker
         self.schema = schema
         self.fila = fila
         self.handler = handler
+        if prefetch is not None and prefetch < 1:
+            raise ValueError("prefetch deve ser >= 1")
+        self.prefetch = prefetch  # None: canal padrão do broker (prefetch 10)
 
     async def tratar(self, corpo: bytes, headers: Optional[Mapping[str, Any]] = None) -> str:
         """Processa uma mensagem. Devolve o destino; levanta só se a republicação falhar (-> nack)."""
@@ -108,7 +112,11 @@ class Consumidor:
         """Registra a assinatura no broker (a fila já deve estar declarada por `declarar_topologia`)."""
         fila = RabbitQueue(self.fila.nome, declare=False)
 
-        @self.broker.subscriber(fila, ack_policy=AckPolicy.NACK_ON_ERROR)
+        extra: dict[str, Any] = {}
+        if self.prefetch is not None:  # canal próprio só deste assinante
+            extra["channel"] = Channel(prefetch_count=self.prefetch, publisher_confirms=True)
+
+        @self.broker.subscriber(fila, ack_policy=AckPolicy.NACK_ON_ERROR, **extra)
         async def _recebe(msg: RabbitMessage) -> None:
             await self.tratar(msg.body, msg.headers)
 

@@ -87,3 +87,52 @@ async def projetar_saude(sessao, env: Envelope, payload) -> None:
     })
     log.info("saude_projetada", message_id=str(env.message_id), correlation_id=env.correlation_id,
              fonte=payload.fonte, status=payload.status)
+
+
+# Simulação (design D5): upsert por id. `transicoes` acumula sem duplicar seq; status/resultado/erro
+# só mudam com seq maior e um estado final nunca regride.
+_APLICA = (
+    "(EXCLUDED.seq > leitura.simulacao.seq AND leitura.simulacao.status NOT IN ('concluida', 'falhou'))"
+)
+
+UPSERT_SIMULACAO = text(
+    "INSERT INTO leitura.simulacao (id, status, seq, transicoes, resultado, erro, atualizado_em) "
+    "VALUES (:id, :status, :seq, jsonb_build_array(CAST(:transicao AS jsonb)), "
+    "CAST(:resultado AS jsonb), CAST(:erro AS jsonb), now()) "
+    "ON CONFLICT (id) DO UPDATE SET "
+    "transicoes = CASE WHEN leitura.simulacao.transicoes @> "
+    "jsonb_build_array(jsonb_build_object('seq', EXCLUDED.seq)) "
+    "THEN leitura.simulacao.transicoes ELSE leitura.simulacao.transicoes || EXCLUDED.transicoes END, "
+    f"status = CASE WHEN {_APLICA} THEN EXCLUDED.status ELSE leitura.simulacao.status END, "
+    f"resultado = CASE WHEN {_APLICA} THEN EXCLUDED.resultado ELSE leitura.simulacao.resultado END, "
+    f"erro = CASE WHEN {_APLICA} THEN EXCLUDED.erro ELSE leitura.simulacao.erro END, "
+    f"seq = CASE WHEN {_APLICA} THEN EXCLUDED.seq ELSE leitura.simulacao.seq END, "
+    "atualizado_em = now()"
+)
+
+
+async def _projetar_simulacao(sessao, env: Envelope, payload, status: str, resultado=None, erro=None) -> None:
+    transicao = {"seq": payload.seq, "status": status, "instante": env.occurred_at.isoformat()}
+    await sessao.execute(UPSERT_SIMULACAO, {
+        "id": payload.simulacao_id, "status": status, "seq": payload.seq,
+        "transicao": json.dumps(transicao),
+        "resultado": None if resultado is None else json.dumps(resultado),
+        "erro": None if erro is None else json.dumps(erro),
+    })
+    log.info("simulacao_projetada", message_id=str(env.message_id), correlation_id=env.correlation_id,
+             simulacao_id=str(payload.simulacao_id), status=status, seq=payload.seq)
+
+
+async def projetar_simulacao_status(sessao, env: Envelope, payload) -> None:
+    await _projetar_simulacao(sessao, env, payload, payload.status)
+
+
+async def projetar_simulacao_concluida(sessao, env: Envelope, payload) -> None:
+    await _projetar_simulacao(sessao, env, payload, "concluida",
+                              resultado=payload.resultado.model_dump(mode="json"))
+
+
+async def projetar_simulacao_falha(sessao, env: Envelope, payload) -> None:
+    erro = {"motivo": payload.motivo, "error": payload.error,
+            "datas_ausentes": [d.isoformat() for d in payload.datas_ausentes]}
+    await _projetar_simulacao(sessao, env, payload, "falhou", erro=erro)

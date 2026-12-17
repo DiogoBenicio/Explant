@@ -213,6 +213,19 @@ pip install -r requirements.txt
 python lambda_function.py
 ```
 
+4. **Play the game (async stack)**
+
+The page is served by nginx on the same origin as the gateway, so the client calls `/api/simulations` and follows the SSE stream with no CORS setup:
+
+```bash
+cp .env.example .env   # fill in the passwords (see "Serviços assíncronos")
+docker compose up -d
+# open http://localhost:8080/  (EXPLANT_HTTP_PORT)
+```
+
+- The local CORS proxy (`explant-web/proxy.py`, port 8001) is only for the old Lambda mode; the async client does not use it. A page opened through port 8001 can't reach `/api/simulations`, so it shows "API indisponível".
+- The client waits up to 200 s for the final event. This limit sits just above `SIMULATION_SAGA_TIMEOUT_S` (180 s by default); if you raise the saga timeout, raise the client limit in `explant-web/app.js` too.
+
 ### Deployment
 
 1. **Build Docker image**
@@ -262,7 +275,7 @@ aws lambda create-function-url-config \
 
 ## Serviços assíncronos (docker compose)
 
-Stack local com o gateway, o broker RabbitMQ, os bancos, o projector, o worker de clima (fonte Alerta Rio) e o `explant-climate-worker` (série climática diária). Só o worker de simulation e as fontes pendentes ficam no profile `pendente`.
+Stack local com o gateway, o broker RabbitMQ, os bancos, o projector, o worker de clima (fonte Alerta Rio), o `explant-climate-worker` (série climática diária) e o `explant-simulation-worker` (saga da simulação com o AquaCrop). Só as fontes pendentes ficam no profile `pendente`.
 
 ### Pré-requisitos
 
@@ -289,7 +302,7 @@ Preencha no `.env`:
 docker compose up -d
 ```
 
-Sobe os 8 containers: nginx, gateway, broker, database, projector, weather-worker, weather-db e climate-worker.
+Sobe os 9 containers: nginx, gateway, broker, database, projector, weather-worker, weather-db, climate-worker e simulation-worker.
 
 Para incluir os pendentes:
 
@@ -403,6 +416,59 @@ curl -s "http://localhost:8080/api/observations/latest?fonte=alertario&uf=RJ"
 ```
 
 A documentação interativa (`/api/docs` e `/api/openapi.json`) fica desligada por padrão; `EXPLANT_API_DOCS=true` no `.env` a liga (recrie o gateway: `docker compose up -d explant-gateway-api`).
+
+### Simulação assíncrona
+
+A borda aceita a simulação de forma assíncrona. O pedido volta na hora com um `id`, e o resultado chega por eventos (SSE) ou por consulta. O `explant-simulation-worker` orquestra a saga: pede a série diária ao `explant-climate-worker`, roda o AquaCrop (o mesmo modelo da Lambda) e publica o desfecho. A Lambda continua no ar sem mudança.
+
+| Rota | Resposta |
+|---|---|
+| `POST /api/simulations` | `202` com `{"id": "<uuid>"}`; `400` com `{"error": "..."}` (e `regioes_validas`, `culturas_validas` ou `formato` quando cabe) |
+| `GET /api/simulations/{id}` | `200` com `id`, `status`, `transicoes`, `resultado` e `erro`; `404` para id desconhecido |
+| `GET /api/simulations/{id}/events` | stream SSE até o desfecho; `404` para id desconhecido |
+
+O corpo do `POST` usa os mesmos campos da Lambda (`regiao`, `dt_i`, `dt_f`, `daily`, `agua`, `crop`), com as mesmas regras e mensagens, mais estes limites:
+
+- `regiao` precisa ser inteiro JSON (texto, decimal ou booleano dão 400);
+- `dt_i` a partir de 1981-01-01, `dt_f` anterior a hoje no horário de Brasília e no máximo 400 dias (inclusivos);
+- corpo que não é objeto JSON dá `{"error": "JSON inválido"}`.
+
+Status: `recebida` → `clima_solicitado` → `simulando` → `concluida` ou `falhou`. A falha traz `motivo`: `parametros_invalidos`, `clima_indisponivel` (com `datas_ausentes`), `tempo_esgotado` ou `erro_interno`. Toda simulação termina em até `SIMULATION_SAGA_TIMEOUT_S`, contados do pedido. Se o worker estiver fora do ar, o gateway responde `falhou` com `tempo_esgotado` depois desse prazo mais 30 s.
+
+Eventos SSE (o `id` é o número da transição, e o `Last-Event-ID` da reconexão evita repetir eventos):
+
+```text
+event: status
+id: 2
+data: {"status": "clima_solicitado"}
+
+event: completed
+id: 4
+data: {"crescimento": [...], "solo": {...}}
+
+event: failed
+id: 4
+data: {"error": "...", "motivo": "clima_indisponivel", "datas_ausentes": ["2025-01-02"]}
+```
+
+A cada 15 s sai um comentário de vida (`: vida`). A conexão fecha no evento final ou no prazo da saga mais 30 s.
+
+```bash
+ID=$(curl -s -X POST http://localhost:8080/api/simulations -H 'Content-Type: application/json' \
+  -d '{"regiao": 60, "dt_i": "2024-10-15", "dt_f": "2025-03-15", "daily": true, "agua": "FC", "crop": "Maize"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+curl -N "http://localhost:8080/api/simulations/$ID/events"
+curl -s "http://localhost:8080/api/simulations/$ID"
+```
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `SIMULATION_SAGA_TIMEOUT_S` | 180 | prazo da saga, contado do pedido (worker e gateway) |
+| `SIMULATION_CONCORRENCIA` | 2 | processos do AquaCrop em paralelo (e prefetch da fila `simulation.events`) |
+| `SIMULATION_MAX_EM_ANDAMENTO_POR_IP` | 3 | simulações não finais por IP; acima disso, o `POST` responde 429 |
+| `SIMULATION_SSE_MAX_CONEXOES` | 200 | conexões SSE abertas por réplica do gateway; acima disso, 503 (a borda também limita 10 por IP, 429) |
+
+Saga, projeção e recibo do pedido ficam 7 dias.
 
 ### Testes
 

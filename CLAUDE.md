@@ -90,6 +90,7 @@ Do BMAD **não** entram PRD em documento, epics/stories, sprint planning, dev-st
 | weather-ingestion | `kb-weather-sources`, `kb-messaging`, `kb-services` |
 | weather-query | `kb-services`, `kb-security` |
 | climate-series | `kb-nasa-power`, `kb-messaging`, `kb-services` |
+| simulation-saga | `kb-aquacrop`, `kb-messaging`, `kb-services` |
 
 Acréscimos: área `[backend]` → `+kb-python-lambda` (em `services/`: `+kb-services`); área `[frontend]` → `+kb-frontend-js`; entrada externa, CORS ou deploy → `+kb-security`; tarefa de teste → `+kb-testing`; decisão que cruza camadas → `+kb-architecture`; decisão de produto → `+kb-product`.
 

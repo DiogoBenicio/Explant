@@ -1,5 +1,4 @@
-# Explant assíncrono: 9 containers (D8). Subida padrão (8): nginx, gateway, broker, database, projector, weather-db, weather-worker, climate-worker.
-# Pendente (profile "pendente"): simulation-worker.
+# Explant assíncrono: 9 containers (D8): nginx, gateway, broker, database, projector, weather-db, weather-worker, climate-worker, simulation-worker.
 # Variáveis vêm do .env (copie de .env.example). Senhas obrigatórias: ${VAR:?...}.
 # Testes: EXPLANT_BUILD_TARGET=teste docker compose run --rm --build --no-deps <serviço> pytest
 
@@ -57,6 +56,9 @@ services:
       EXPLANT_BROKER_URL: amqp://${RABBITMQ_USER:-explant}:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD no .env}@explant-mensageria-broker:5672/
       EXPLANT_TESTE_SSE: ${EXPLANT_TESTE_SSE:-false}
       EXPLANT_API_DOCS: ${EXPLANT_API_DOCS:-false}
+      SIMULATION_SAGA_TIMEOUT_S: ${SIMULATION_SAGA_TIMEOUT_S:-180}
+      SIMULATION_SSE_MAX_CONEXOES: ${SIMULATION_SSE_MAX_CONEXOES:-200}
+      SIMULATION_MAX_EM_ANDAMENTO_POR_IP: ${SIMULATION_MAX_EM_ANDAMENTO_POR_IP:-3}
       MENSAGERIA_RETRY_ATRASOS: ${MENSAGERIA_RETRY_ATRASOS:-5s,30s,5m}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
@@ -129,7 +131,7 @@ services:
       retries: 12
       start_period: 10s
 
-  # ---------------- pendentes (profile "pendente") ----------------
+  # ---------------- bancos e demais serviços ----------------
 
   explant-weather-db:
     image: postgres:16-alpine
@@ -235,11 +237,11 @@ services:
     healthcheck: *heartbeat
 
   explant-simulation-worker:
-    profiles: ["pendente"]
     build:
       context: .
       dockerfile: services/explant-simulation-worker/Dockerfile
-    image: explant-simulation-worker:local
+      target: ${EXPLANT_BUILD_TARGET:-runtime}
+    image: explant-simulation-worker:${EXPLANT_BUILD_TARGET:-local}
     container_name: explant-simulation-worker
     restart: unless-stopped
     depends_on:

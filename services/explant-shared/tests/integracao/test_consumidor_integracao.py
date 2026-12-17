@@ -220,3 +220,33 @@ async def test_dois_consumidores_no_mesmo_schema_aplicam_o_efeito(broker, banco)
         n = (await s.execute(text(f"SELECT count(*) FROM {SCHEMA}.inbox WHERE message_id = :m"),
                              {"m": env.message_id})).scalar_one()
     assert n == 2
+
+
+async def test_prefetch_por_assinante_limita_mensagens_sem_ack(broker, banco):
+    """Prefetch 2: no máximo 2 mensagens em processamento (sem ack); o resto espera no broker."""
+    fila = Fila(f"t.{_sufixo()}.events", "events", ("teste.*",), ATRASOS)
+    atuais = {"n": 0, "max": 0, "total": 0}
+    liberar = asyncio.Event()
+
+    async def h(sessao, env, payload):
+        atuais["n"] += 1
+        atuais["total"] += 1
+        atuais["max"] = max(atuais["max"], atuais["n"])
+        await liberar.wait()
+        atuais["n"] -= 1
+
+    await iniciar(broker, Consumidor(broker, banco, SCHEMA, fila, h, prefetch=2))
+    for i in range(5):
+        await _publica(broker, Envelope.criar("pipeline.ping", {"sequencia": i}, "gateway"))
+
+    async def dois():
+        return atuais["n"] == 2
+    assert await _espera(dois)
+    await asyncio.sleep(1.0)
+    assert atuais["max"] == 2  # a 3a só chega depois de um ack
+    liberar.set()
+
+    async def todas():
+        return atuais["total"] == 5
+    assert await _espera(todas)
+    assert atuais["max"] == 2

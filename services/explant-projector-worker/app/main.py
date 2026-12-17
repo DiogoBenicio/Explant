@@ -16,7 +16,10 @@ from explant_shared.logs import configurar_logs
 from explant_shared.topologia import EXCHANGE_EVENTS, Fila, canal_padrao
 
 from .migracao import migrar
-from .projecao import projetar_estacao, projetar_observacoes, projetar_ping, projetar_saude
+from .projecao import (
+    projetar_estacao, projetar_observacoes, projetar_ping, projetar_saude,
+    projetar_simulacao_concluida, projetar_simulacao_falha, projetar_simulacao_status,
+)
 
 HEARTBEAT = pathlib.Path("/tmp/heartbeat")
 FILA = "projector.events"
@@ -62,13 +65,23 @@ async def limpar_pings(sessionmaker, dias: int = RETENCAO_PINGS_DIAS) -> int:
         return r.rowcount
 
 
+async def limpar_simulacoes(sessionmaker, dias: int = RETENCAO_PINGS_DIAS) -> int:
+    async with sessionmaker.begin() as sessao:
+        r = await sessao.execute(
+            text("DELETE FROM leitura.simulacao WHERE atualizado_em < now() - make_interval(days => :dias)"),
+            {"dias": dias},
+        )
+        return r.rowcount
+
+
 async def _retencao_pings(sessionmaker, intervalo_s: float = INTERVALO_DIARIO_S) -> None:
     log = structlog.get_logger()
     while True:
-        try:
-            log.info("retencao_pings", apagados=await limpar_pings(sessionmaker))
-        except Exception:  # noqa: BLE001 - tenta no próximo ciclo
-            log.exception("retencao_pings_falhou")
+        for nome, limpar in (("pings", limpar_pings), ("simulacoes", limpar_simulacoes)):
+            try:
+                log.info(f"retencao_{nome}", apagados=await limpar(sessionmaker))
+            except Exception:  # noqa: BLE001 - tenta no próximo ciclo
+                log.exception(f"retencao_{nome}_falhou")
         await asyncio.sleep(intervalo_s)
 
 
@@ -82,13 +95,16 @@ async def rodar(dsn: str, broker_url: str, heartbeat: pathlib.Path = HEARTBEAT) 
         await migrar(engine)
         log.info("migracao_ok")
         sm = async_sessionmaker(engine, expire_on_commit=False)
-        fila = Fila(FILA, "events", ("pipeline.#", "weather.#"))
+        fila = Fila(FILA, "events", ("pipeline.#", "weather.#", "simulation.#"))
 
         handlers = {
             "pipeline.ping": projetar_ping,
             "weather.station.discovered": projetar_estacao,
             "weather.observation.collected": projetar_observacoes,
             "weather.source.health": projetar_saude,
+            "simulation.status_changed": projetar_simulacao_status,
+            "simulation.completed": projetar_simulacao_concluida,
+            "simulation.failed": projetar_simulacao_falha,
         }
 
         async def handler(sessao, env, payload):

@@ -14,6 +14,10 @@ Fontes: `openspec/specs/simulation-api/spec.md` (**dona do contrato**: entrada, 
 - Documentação pública: `README.md` → sempre atualizar junto (rule de tasks do `config.yaml`).
 - Cliente que consome: `explant-web/app.js` `callApiWithRetries` e `onSimulate` (ver `kb-frontend-js`).
 
+## Contrato assíncrono (gateway)
+- `POST /api/simulations` → 202 `{id}` (ou 400 como na Lambda); `GET /api/simulations/{id}` (status, transições, resultado, erro) e `/{id}/events` (SSE; `Last-Event-ID` reenvia só o que falta). Corpo igual ao da Lambda; `agua` normalizada pelo gateway, que lê `regions.json`. Spec e README são donos; a Lambda segue no ar sem mudança.
+- Falha traz `motivo`: `parametros_invalidos`, `clima_indisponivel` (+`datas_ausentes`), `tempo_esgotado`, `erro_interno`.
+
 ## Armadilhas
 - `alt_cm` é profundidade da **raiz**, não altura da planta (o rótulo do gráfico induz ao erro).
 - Os erros não têm formato único: cada 400 tem chaves diferentes (`regioes_validas`, `culturas_validas`, `formato` ou só `error`).
