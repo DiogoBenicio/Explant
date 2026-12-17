@@ -80,8 +80,8 @@ const STEPS = [
   ['wip','4.0 · núcleo das fontes','Implementada; 1 h de verificação pendente'],
   ['wip','4a–4e · ANA, CEMADEN, INMET, SIBH, FUNCEME','Implementadas; verificação integrada pendente'],
   ['ok','5 · climate-daily-series','Arquivada'],
-  ['','6 · async-simulation-saga','Proposta'],
-  ['','7 · cliente assíncrono','Proposta']
+  ['ok','6 · async-simulation-saga','Arquivada'],
+  ['wip','7 · cliente assíncrono','Implementada; conferência na página pendente']
 ];
 
 const D = [
@@ -376,9 +376,9 @@ const D = [
   class cons,inbox,outw,relay shared
   class mq,db,nasa ext` + CLS + B('c')
 },
-{ id:'explant-simulation-worker', nav:'explant-simulation-worker', title:'explant-simulation-worker: a saga dona da simulação', st:'Change 6 · proposta',
+{ id:'explant-simulation-worker', nav:'explant-simulation-worker', title:'explant-simulation-worker: a saga dona da simulação', st:'Change 6 · pronto',
   text:'Um simulation.run abre a saga e pede o clima; climate.series.ready roda o AquaCrop num processo separado e fecha com completed. Cada transição grava saga e outbox juntas, e o vigia de prazo encerra quem passar do tempo.',
-  cap:'Limite tracejado: explant-simulation-worker, contêiner Python 3.12 + FastStream + AquaCrop 3.0.11. Transições: recebida → clima_solicitado → simulando → concluida, ou falhou (falha do clima ou tempo_esgotado). Mensagem para saga já encerrada é confirmada e ignorada.',
+  cap:'Limite tracejado: explant-simulation-worker, contêiner Python 3.11 + FastStream + AquaCrop 3.0.11. Transições: recebida → clima_solicitado → simulando → concluida, ou falhou (falha do clima ou tempo_esgotado). Mensagem para saga já encerrada é confirmada e ignorada.',
   src:`flowchart TB
   mq[["fa:fa-envelopes-bulk <b>explant-mensageria-broker</b><br/><i>[Contêiner: RabbitMQ]</i>"]]
   subgraph s["explant-simulation-worker"]
